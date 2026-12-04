@@ -2,27 +2,37 @@
 
 A calm, Notion-style goal system for one person and one year. You sharpen vague wishes into measurable goals, break each goal into milestones, check in three times a week and tick off small daily rituals. The Progress page then shows you how you're really doing.
 
-**Stack:** Next.js 15 (App Router, TypeScript) · Supabase (Postgres + email magic-link auth) · Tailwind CSS · Recharts
+**Stack:** Next.js 15 (App Router, TypeScript) · Supabase (Postgres + Google auth) · Tailwind CSS · Recharts
 
 ---
 
 ## 1. Create the Supabase project
 
 1. Go to <https://supabase.com> → **New project**. Pick any name and region, and set a database password.
-2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql`.
+2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql` and `0003_learning_mode.sql`.
    This creates every table, the Row Level Security rules (each user sees only their own rows), the triggers (10-goal cap, one active milestone per goal, metric syncing) and the chart functions.
 3. Open **Project Settings → API** and copy:
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
    - **Publishable** key → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 
-## 2. Set up email sign-in
+## 2. Turn on Google sign-in
 
-Users sign in with a one-time link emailed to them; the first sign-in creates the account. Email sign-in is on by default in Supabase.
+**In Google Cloud Console** (<https://console.cloud.google.com>):
 
-1. **Authentication → URL Configuration**:
+1. Create a project, or pick an existing one.
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill in the app name and your email, and save. While the app is in *Testing*, add your own Google account under *Test users*.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
+   - Application type: **Web application**
+   - **Authorised JavaScript origins**: `http://localhost:3000` and later your Vercel URL (for example `https://your-app.vercel.app`)
+   - **Authorised redirect URIs**: `https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback`
+4. Copy the **Client ID** and **Client secret**.
+
+**In Supabase:**
+
+1. **Authentication → Sign In / Providers → Google** → enable it and paste the Client ID and Client secret.
+2. **Authentication → URL Configuration**:
    - **Site URL**: `http://localhost:3000` for now, then change it to your Vercel URL once deployed
    - **Redirect URLs**: add `http://localhost:3000/auth/callback` and `https://your-app.vercel.app/auth/callback`
-2. Supabase's built-in email only sends to members of your Supabase team and a few emails per hour. Before launch, add your own SMTP provider (for example Resend) under **Authentication → Emails → SMTP Settings**.
 
 ## 3. Run it locally
 
@@ -33,7 +43,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000> and enter your email to get a sign-in link. Open the link in the same browser.
+Open <http://localhost:3000> and click **Continue with Google**.
 
 Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests for the clarity scoring).
 
@@ -44,6 +54,7 @@ Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests 
 3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 4. Deploy. Then add the Vercel URL to:
    - Supabase **Site URL** and **Redirect URLs** (`https://your-app.vercel.app/auth/callback`)
+   - Google **Authorised JavaScript origins**
 
 **Install on your phone:** open the site, then use *Share → Add to Home Screen* (iOS) or *Install app* (Android).
 
@@ -53,8 +64,8 @@ Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests 
 
 | Piece | Where |
 |---|---|
-| Database schema, RLS, triggers, chart RPCs | `supabase/migrations/0001_init.sql`, `0002_harden_rls.sql` |
-| Auth: email magic link, session refresh and route guarding | `middleware.ts`, `lib/supabase/*`, `app/auth/callback` |
+| Database schema, RLS, triggers, chart RPCs | `supabase/migrations/0001_init.sql`, `0002_harden_rls.sql`, `0003_learning_mode.sql` |
+| Auth: Google only, session refresh and route guarding | `middleware.ts`, `lib/supabase/*`, `app/auth/callback` |
 | Goal saving (Zod validation + clarity score computed on the server) | `app/actions.ts` |
 | Clarity scoring + vague-word detection (pure, unit-tested) | `lib/clarity.ts` |
 | "Sharpen your goal" guided flow (19 steps) | `components/goal-wizard/sharpen-flow.tsx` |
