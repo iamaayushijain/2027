@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 255 255 255;
+  --sidebar: 247 247 245;
+  --fg: 55 53 47;
+  --muted: 120 119 116;
+  --faint: 155 154 151;
+  --accent: 35 131 226;
+  --callout: 241 241 239;
+  --line: rgba(55, 53, 47, 0.09);
+  --hover: rgba(55, 53, 47, 0.06);
+  --pressed: rgba(55, 53, 47, 0.12);
+  --vague: #fbf3db;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 25 25 25;
+  --sidebar: 32 32 32;
+  --fg: 225 225 224;
+  --muted: 155 155 155;
+  --faint: 110 110 110;
+  --accent: 46 140 232;
+  --callout: 37 37 37;
+  --line: rgba(255, 255, 255, 0.094);
+  --hover: rgba(255, 255, 255, 0.055);
+  --pressed: rgba(255, 255, 255, 0.1);
+  --vague: rgba(203, 145, 47, 0.25);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.serif-pages .page-content {
+  font-family: Lyon-Text, Georgia, ui-serif, serif;
+}
+
+::selection {
+  background: rgba(35, 131, 226, 0.28);
+}
+
+*:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* Plain-text style inputs, like editing a page */
+.input-plain {
+  @apply w-full bg-transparent outline-none placeholder:text-faint rounded px-2 py-1.5 -mx-2 transition-colors;
+}
+.input-plain:hover {
+  background: var(--hover);
+}
+.input-plain:focus {
+  background: rgb(var(--bg));
+  box-shadow: inset 0 0 0 1px rgba(35, 131, 226, 0.57), 0 0 0 2px rgba(35, 131, 226, 0.2);
+}
+
+.input-box {
+  @apply w-full rounded bg-callout/60 px-2.5 py-1.5 text-[14px] outline-none placeholder:text-faint;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.input-box:focus {
+  box-shadow: inset 0 0 0 1px rgba(35, 131, 226, 0.57), 0 0 0 2px rgba(35, 131, 226, 0.2);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--pressed);
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
