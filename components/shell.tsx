@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, CalendarDays, ChevronDown, ChevronsLeft, Keyboard, LogOut, Menu, NotebookPen, Plus, Search, Settings, Target } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronDown, ChevronsLeft, GraduationCap, Keyboard, LogOut, Menu, NotebookPen, Plus, Search, Settings, Target } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { APP_NAME, MAX_GOALS } from "@/lib/constants";
 import { cn, IconButton, Modal, Skeleton } from "@/components/ui/primitives";
+import { useLearningMode } from "@/components/ui/help";
 import { SettingsModal } from "@/components/settings-modal";
 import { CommandPalette } from "@/components/command-palette";
 import { createClient } from "@/lib/supabase/client";
@@ -20,6 +21,7 @@ const NAV = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const store = useStore();
+  const learning = useLearningMode();
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -176,6 +178,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           ))
         )}
+      </div>
+
+      <div className="border-t border-[var(--line)] px-2 py-2">
+        <label
+          className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-muted hover:bg-hover"
+          title="Show explanations on every page"
+        >
+          <GraduationCap className="h-4 w-4" strokeWidth={1.75} />
+          <span className="flex-1">Learning mode</span>
+          <input
+            type="checkbox"
+            checked={learning}
+            onChange={(e) => store.updateProfile({ learning_mode: e.target.checked })}
+            className="h-4 w-4 cursor-pointer accent-[rgb(var(--accent))]"
+          />
+        </label>
       </div>
     </nav>
   );

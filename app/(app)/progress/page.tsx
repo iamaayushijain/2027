@@ -6,11 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 import { goalMilestones, metricProgress, useStore } from "@/lib/store";
 import { Page } from "@/components/shell";
 import { PaceTag } from "@/components/goal-detail";
-import { Divider, Empty, H2, ProgressBar, useIsDark } from "@/components/ui/primitives";
+import { Divider, Empty, ProgressBar, useIsDark } from "@/components/ui/primitives";
 import { addDays, daysUntil, diffDays, eachDay, formatDayMonth, formatShort, isoDow } from "@/lib/dates";
 import { TAG_COLORS, YEAR_END, YEAR_START } from "@/lib/constants";
 import { computeStreaks, paceStatus } from "@/lib/progress";
 import { useDailyCompletion, useStatsStart } from "@/lib/use-completion";
+import { PageGuide, SectionHeading } from "@/components/ui/help";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -47,6 +48,11 @@ export default function ProgressPage() {
     <Page icon="📈" title="Progress" wide>
       <p className="-mt-1 text-muted">Every check-in you make shows up here. Honest data, slowly filling a year.</p>
 
+      <PageGuide>
+        <p>This page fills up by itself as you use the Today page. You don&apos;t need to enter anything here.</p>
+        <p>Ticking rituals builds your streaks and the year calendar. Answering check-ins builds the weekly chart and the &ldquo;What gets in the way&rdquo; list. Logging your numbers moves the goal progress bars. Until you start logging, most sections stay empty.</p>
+      </PageGuide>
+
       {/* Stats */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Current streak" value={streak.current} unit={streak.current === 1 ? "day" : "days"} icon="🔥" />
@@ -55,11 +61,25 @@ export default function ProgressPage() {
         <Stat label="Check-ins done" value={checksDone} unit="✓" icon="✅" />
       </div>
 
-      <H2>2027 at a glance</H2>
+      <SectionHeading
+        title="2027 at a glance"
+        help={<p>One square per day of 2027. The darker the square, the more of that day&apos;s rituals you ticked. Your streak counts days in a row where you ticked at least 70% of them.</p>}
+      />
       <Heatmap days={yearDays ?? []} today={today} />
 
       <Divider />
-      <H2 className="mt-0">Goals</H2>
+      <SectionHeading
+        className="mt-0"
+        title="Goals"
+        help={
+          <>
+            <p><span className="text-fg">Days left</span>: days until the goal&apos;s target date.</p>
+            <p><span className="text-fg">Milestones</span>: how many of the goal&apos;s steps are done. Mark a milestone done on the goal&apos;s page.</p>
+            <p><span className="text-fg">The second bar</span> (for example &ldquo;body weight&rdquo;): how far you are from your starting number to your target. It moves when you log a new number in the weekend check-in or on the goal&apos;s page.</p>
+            <p>Once 2027 starts, a tag shows if you&apos;re <span className="text-fg">ahead</span>, <span className="text-fg">on pace</span> or <span className="text-fg">behind</span>: your progress compared with how much time has passed.</p>
+          </>
+        }
+      />
       {goals.length === 0 ? (
         <Empty>No goals yet.</Empty>
       ) : (
@@ -91,16 +111,27 @@ export default function ProgressPage() {
       )}
 
       <Divider />
-      <H2 className="mt-0">Weekly consistency</H2>
-      <p className="-mt-1 mb-3 text-sm text-muted">Share of milestone check-ins marked ✓ each week. The line is a 4-week average.</p>
+      <SectionHeading
+        className="mt-0"
+        title="Weekly consistency"
+        help={<p>Each bar is one week: the share of your check-ins (Monday, mid-week, weekend) that you answered ✓. The line is the average of the last 4 weeks, so you can see whether you&apos;re improving overall.</p>}
+      />
       <WeeklyChart rows={weekly} />
 
       <Divider />
-      <H2 className="mt-0">Your 2027 timeline</H2>
+      <SectionHeading
+        className="mt-0"
+        title="Your 2027 timeline"
+        help={<p>Each goal is a bar from its start to its target date (🏁). Milestones appear as dots: ● done, ○ planned. A milestone only gets a dot once it has a target week, which you can set with Re-sharpen on the goal&apos;s page. The red line is today.</p>}
+      />
       <Timeline />
 
       <Divider />
-      <H2 className="mt-0">What gets in the way</H2>
+      <SectionHeading
+        className="mt-0"
+        title="What gets in the way"
+        help={<p>When you answer ✗ in a check-in, you pick a reason, such as Time or Energy. This counts them so you can spot your most common blocker. If it&apos;s often &ldquo;Unclear next step&rdquo;, try making that milestone more specific.</p>}
+      />
       {reasons.length === 0 ? (
         <Empty>Nothing yet. When you miss a check-in, the reasons collect here so you can spot patterns.</Empty>
       ) : (

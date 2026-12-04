@@ -5,17 +5,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { activeMilestone, formatNum, useStore } from "@/lib/store";
 import { Page } from "@/components/shell";
-import { Button, Callout, Checkbox, cn, Empty, H2, ProgressBar, Skeleton, Tag } from "@/components/ui/primitives";
+import { Button, Callout, Checkbox, cn, Empty, ProgressBar, Skeleton, Tag } from "@/components/ui/primitives";
 import { CHECK_LABEL, dailyIndex, daysUntil, diffDays, dueCheckType, formatLong, greeting, openCheckTypes, yearProgress } from "@/lib/dates";
 import { REASON_TAGS, YEAR_START } from "@/lib/constants";
 import { celebrateSmall } from "@/lib/celebrate";
 import { computeStreaks } from "@/lib/progress";
 import { useDailyCompletion, useStatsStart } from "@/lib/use-completion";
 import { RitualsEditor } from "@/components/rituals-editor";
+import { PageGuide, SectionHeading } from "@/components/ui/help";
+import { useToast } from "@/components/ui/toast";
 import type { CheckType, Goal, Milestone } from "@/lib/types";
 
 export default function TodayPage() {
   const store = useStore();
+  const toast = useToast();
   const { today, loggingActive } = store;
   const statsFrom = useStatsStart();
   const days = useDailyCompletion(statsFrom, today);
@@ -106,13 +109,26 @@ export default function TodayPage() {
         {name ? `, ${name}` : ""}.
       </p>
 
+      <PageGuide>
+        <p>This is your daily page. Each day you:</p>
+        <ul className="list-disc space-y-0.5 pl-5">
+          <li>tick off your <span className="text-fg">rituals</span>, the small habits you want to do every day;</li>
+          <li>answer a quick <span className="text-fg">check-in</span> for each goal on Monday, mid-week and at the weekend;</li>
+          <li>see a reminder of <span className="text-fg">why</span> one of your goals matters to you.</li>
+        </ul>
+        {pre2027 && <p>Ticking and check-ins open on 1 January 2027. Until then, set up your goals and rituals, or turn on Practice week to try everything now.</p>}
+      </PageGuide>
+
       {pre2027 && !loggingActive && (
         <Callout icon="⏳" className="mt-4">
           <p className="font-medium">2027 begins in {daysUntil(YEAR_START, today)} days</p>
           <p className="mt-0.5 text-sm text-muted">
             Logging starts on 1 January. Until then, use the time to sharpen your goals — or turn on <span className="text-fg">Practice week</span> in Settings → General to try it out now.
           </p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="primary" size="sm" onClick={() => store.updateProfile({ practice_mode: true })}>
+              🧪 Try it now with Practice week
+            </Button>
             <Link href="/goals" className="rounded px-2 py-1 text-sm shadow-[inset_0_0_0_1px_var(--line)] hover:bg-hover">
               Review my goals
             </Link>
@@ -139,10 +155,17 @@ export default function TodayPage() {
       {/* Rituals */}
       <section id="rituals">
         {(!everythingDone || tasks.length > 0) && (
-          <div className="flex items-baseline justify-between">
-            <H2>Today&apos;s rituals</H2>
-            {tasks.length > 0 && <span className="text-sm tabular-nums text-faint">{doneCount}/{tasks.length}</span>}
-          </div>
+          <SectionHeading
+            title="Today's rituals"
+            aside={tasks.length > 0 && <span className="text-sm tabular-nums text-faint">{doneCount}/{tasks.length}</span>}
+            help={
+              <>
+                <p>Small things you want to do every day, like drinking water. Tap one to tick it off, and tap again to undo. You can also press 1–9 on your keyboard.</p>
+                <p>A day counts towards your streak when you tick at least 70% of that day&apos;s rituals. Add or change rituals in Settings → Daily rituals.</p>
+                {!loggingActive && <p className="text-fg">You can&apos;t tick them yet: ticking opens on 1 January 2027. Turn on Practice week to try it now.</p>}
+              </>
+            }
+          />
         )}
         {tasks.length === 0 ? (
           store.tasks.filter((t) => t.is_active).length === 0 ? (
@@ -161,9 +184,15 @@ export default function TodayPage() {
               return (
                 <button
                   key={t.id}
-                  disabled={!loggingActive}
-                  onClick={() => store.toggleTask(t.id)}
-                  className="group flex w-full items-center gap-2.5 rounded px-2 py-1.5 text-left transition-colors hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
+                  aria-disabled={!loggingActive}
+                  onClick={() =>
+                    loggingActive
+                      ? store.toggleTask(t.id)
+                      : toast.show("Rituals open on 1 January 2027.", {
+                          action: { label: "Try Practice week", onClick: () => store.updateProfile({ practice_mode: true }) },
+                        })
+                  }
+                  className={cn("group flex w-full items-center gap-2.5 rounded px-2 py-1.5 text-left transition-colors hover:bg-hover", !loggingActive && "cursor-default opacity-60")}
                   aria-pressed={done}
                 >
                   <Checkbox checked={done} />
@@ -184,7 +213,10 @@ export default function TodayPage() {
       {/* First actions */}
       {firstActions.length > 0 && (
         <section>
-          <H2>First steps</H2>
+          <SectionHeading
+            title="First steps"
+            help={<p>The first small action you planned for each new goal. Tick it once you&apos;ve done it. It disappears after you tick it, or two weeks after the goal starts.</p>}
+          />
           <div className="-mx-2">
             {firstActions.map((g) => (
               <button key={g.id} onClick={() => store.markFirstActionDone(g.id, true)} className="flex w-full items-center gap-2.5 rounded px-2 py-1.5 text-left hover:bg-hover">
@@ -202,7 +234,15 @@ export default function TodayPage() {
       {/* Milestone check-in */}
       {loggingActive && pendingChecks.length > 0 && (
         <section id="checkin">
-          <H2>Milestone check-in</H2>
+          <SectionHeading
+            title="Milestone check-in"
+            help={
+              <>
+                <p>Each goal works on one milestone at a time (marked &ldquo;Now&rdquo; on the goal page). Three times a week you say whether you&apos;re on track with it: Monday (start), Wednesday or Thursday (mid-week) and the weekend (end).</p>
+                <p>Tap ✓ if it went well or ✗ if not. If you choose ✗, pick a reason; reasons show up on the Progress page. Missed one earlier in the week? You can still answer it until Sunday. The weekend check-in also asks for your latest number, such as your weight.</p>
+              </>
+            }
+          />
           <p className="-mt-1 mb-3 text-sm text-muted">One tap per goal. Honest answers make the charts worth looking at.</p>
           <div className="divide-y divide-[var(--line)] rounded-md shadow-[inset_0_0_0_1px_var(--line)]">
             {pendingChecks.map((p) => (
@@ -220,7 +260,10 @@ export default function TodayPage() {
       {/* Remember why */}
       {whyGoal && (
         <section>
-          <H2>Remember why</H2>
+          <SectionHeading
+            title="Remember why"
+            help={<p>The reason you wrote down when you set up a goal. It shows a different goal each day, to keep you motivated.</p>}
+          />
           <Callout icon="💡">
             <p className="font-semibold leading-snug">{whyGoal.outcome || whyGoal.title}</p>
             {(whyGoal.why_deeper || whyGoal.why) && <p className="mt-1.5 text-[15px]">{whyGoal.why_deeper || whyGoal.why}</p>}

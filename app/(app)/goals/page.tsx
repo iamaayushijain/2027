@@ -6,6 +6,7 @@ import { LayoutGrid, Plus, Table2, Columns3 } from "lucide-react";
 import { goalMilestones, metricProgress, formatNum, useStore } from "@/lib/store";
 import { Page } from "@/components/shell";
 import { GoalDetail, PaceTag } from "@/components/goal-detail";
+import { PageGuide } from "@/components/ui/help";
 import { cn, Empty, ProgressBar, SidePeek, Skeleton, Tag, CloseButton, useIsDark } from "@/components/ui/primitives";
 import { daysUntil, formatShort } from "@/lib/dates";
 import { MAX_GOALS, TAG_COLORS } from "@/lib/constants";
@@ -41,6 +42,12 @@ export default function GoalsPage() {
       <p className="-mt-1 mb-4 text-muted">
         {store.activeGoals.length} of {MAX_GOALS} active goals for 2027.
       </p>
+
+      <PageGuide>
+        <p>All your 2027 goals, up to {MAX_GOALS} at a time. Tap <span className="text-fg">New</span> to start one. A short guided flow turns a vague wish (&ldquo;get fit&rdquo;) into something measurable, with milestones and a reason why.</p>
+        <p>Tap a goal to see its details, mark milestones done, log numbers or Re-sharpen it. Gallery, Table and Board are just different views of the same goals. Board also shows archived goals.</p>
+        <p>The <span className="text-fg">clarity</span> score (0–100) shows how specific a goal is. Clearer goals are easier to track.</p>
+      </PageGuide>
 
       {store.drafts.length > 0 && (
         <div className="mb-4 rounded-md bg-callout px-4 py-3 text-sm">

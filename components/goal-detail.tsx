@@ -13,6 +13,7 @@ import { clarityLabel } from "@/lib/clarity";
 import { celebrateBig } from "@/lib/celebrate";
 import type { Goal, MetricLog, MilestoneCheck } from "@/lib/types";
 import { Button, Callout, Checkbox, cn, Empty, H2, Modal, ProgressBar, PropertyRow, Tag, ToggleBlock } from "@/components/ui/primitives";
+import { SectionHeading } from "@/components/ui/help";
 
 export function PaceTag({ pace }: { pace: ReturnType<typeof paceStatus> }) {
   if (!pace) return null;
@@ -144,7 +145,10 @@ export function GoalDetail({ goal, peek = false }: { goal: Goal; peek?: boolean 
       )}
 
       {/* Boundaries */}
-      <H2>Boundaries</H2>
+      <SectionHeading
+        title="Boundaries"
+        help={<p>What you wrote down while sharpening this goal: what you won&apos;t give up for it, what might get in the way, and your plan for when it does (&ldquo;if X happens, then I&apos;ll do Y&rdquo;). Change these with Re-sharpen.</p>}
+      />
       <PropertyRow icon={<Flag className="h-3.5 w-3.5" />} label="Won't sacrifice">
         {goal.not_sacrificing || <span className="text-faint">Empty</span>}
       </PropertyRow>
@@ -159,12 +163,20 @@ export function GoalDetail({ goal, peek = false }: { goal: Goal; peek?: boolean 
       </PropertyRow>
 
       {/* Milestones */}
-      <div className="flex items-baseline justify-between">
-        <H2>Milestones</H2>
-        <span className="text-sm tabular-nums text-faint">
-          {msDone}/{ms.length}
-        </span>
-      </div>
+      <SectionHeading
+        title="Milestones"
+        aside={
+          <span className="text-sm tabular-nums text-faint">
+            {msDone}/{ms.length}
+          </span>
+        }
+        help={
+          <>
+            <p>The steps toward this goal, done in order. The one marked <span className="text-fg">Now</span> is what your weekly check-ins ask about.</p>
+            <p>When you finish it, tick it or tap <span className="text-fg">Mark milestone done</span>, and the next one becomes Now. To add, reorder or set target weeks, use <span className="text-fg">Re-sharpen</span>.</p>
+          </>
+        }
+      />
       <div className="-mx-2">
         {ms.map((m) => (
           <div key={m.id} className={cn("flex items-start gap-2.5 rounded px-2 py-1.5", m.status === "active" && "bg-hover")}>
@@ -216,7 +228,10 @@ export function GoalDetail({ goal, peek = false }: { goal: Goal; peek?: boolean 
       {/* Metric chart */}
       {numeric && (
         <section id="metric">
-          <H2>{goal.metric_name}</H2>
+          <SectionHeading
+            title={goal.metric_name}
+            help={<p>Your number for this goal over time. Log a new value whenever you measure it, or in the weekend check-in. The goal&apos;s progress bar uses your latest value.</p>}
+          />
           <MetricChart goal={goal} logs={logs} color={solid} />
           {goal.status === "active" && (
             <div className="mt-3 flex items-center gap-2 text-sm">
@@ -240,7 +255,10 @@ export function GoalDetail({ goal, peek = false }: { goal: Goal; peek?: boolean 
       )}
 
       {/* Check-in history */}
-      <H2>Check-in history</H2>
+      <SectionHeading
+        title="Check-in history"
+        help={<p>Your answers to the Monday, mid-week and weekend check-ins for this goal, week by week: ✓ on track, ✗ missed (with the reason you gave).</p>}
+      />
       {weeks.length === 0 ? (
         <Empty>No check-ins yet. They&apos;ll appear here week by week.</Empty>
       ) : (

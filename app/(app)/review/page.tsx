@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useStore } from "@/lib/store";
 import { Page } from "@/components/shell";
+import { PageGuide } from "@/components/ui/help";
 import { Button, Callout, cn, Empty, H2 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { formatDayMonth, isoDow } from "@/lib/dates";
@@ -57,6 +58,11 @@ export default function ReviewPage() {
   return (
     <Page icon="📝" title="Weekly review">
       <p className="-mt-1 text-muted">Three small questions at the end of each week. Skip whenever you like.</p>
+
+      <PageGuide>
+        <p>Once a week, ideally at the weekend, write down your biggest win, one lesson and your energy level (1–5). It takes a minute. Looking back over past weeks helps you notice what works for you.</p>
+        <p>Everything is optional. You can come back and edit this week&apos;s answers until the week ends.</p>
+      </PageGuide>
 
       {firstOfMonth && store.activeGoals.length > 0 && (
         <Callout icon="🔁" className="mt-6">

@@ -26,6 +26,7 @@ export interface Profile {
   onboarding_completed: boolean;
   onboarding_step: number;
   practice_mode: boolean;
+  learning_mode?: boolean;
   serif: boolean;
   created_at: string;
 }

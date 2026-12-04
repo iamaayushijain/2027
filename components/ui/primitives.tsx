@@ -43,6 +43,20 @@ export function IconButton({ label, className, ...props }: React.ButtonHTMLAttri
   );
 }
 
+/* ── Switch ──────────────────────────────────────────────────────────────── */
+export function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={cn("relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-pressed")}
+    >
+      <span className={cn("absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform", checked ? "translate-x-[14px]" : "translate-x-[2px]")} />
+    </button>
+  );
+}
+
 /* ── Checkbox ────────────────────────────────────────────────────────────── */
 export function Checkbox({ checked, className }: { checked: boolean; className?: string }) {
   return (

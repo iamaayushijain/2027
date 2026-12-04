@@ -6,7 +6,7 @@ import { Archive, ArchiveRestore, Database, ListChecks, Palette, Pencil, Plus, S
 import { useStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_GOALS } from "@/lib/constants";
-import { Button, cn, CloseButton, Modal, Tag } from "@/components/ui/primitives";
+import { Button, cn, CloseButton, Modal, Switch, Tag } from "@/components/ui/primitives";
 import { RitualsEditor } from "@/components/rituals-editor";
 import { useToast } from "@/components/ui/toast";
 
@@ -168,6 +168,9 @@ function GeneralSettings() {
           ))}
         </select>
       </Row>
+      <Row label="Learning mode" hint="Show explanations on every page. When off, tap ⓘ next to a heading for help">
+        <Switch checked={store.profile?.learning_mode ?? true} onChange={(v) => store.updateProfile({ learning_mode: v })} />
+      </Row>
       <Row label="Practice week" hint="Try daily logging and check-ins before 1 January 2027">
         <Switch checked={!!store.profile?.practice_mode} onChange={(v) => store.updateProfile({ practice_mode: v })} />
       </Row>
@@ -252,18 +255,5 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
       </div>
       {children}
     </div>
-  );
-}
-
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={cn("relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-pressed")}
-    >
-      <span className={cn("absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform", checked ? "translate-x-[14px]" : "translate-x-[2px]")} />
-    </button>
   );
 }
