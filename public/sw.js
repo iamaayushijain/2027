@@ -1,5 +1,5 @@
 // Minimal service worker: makes the app installable and caches static assets.
-const CACHE = "app-2027-v1";
+const CACHE = "app-2027-v2";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
 });
@@ -10,6 +10,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  // Only cache in production builds, where /_next/static/ file names change with their contents.
+  if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     e.respondWith(
       caches.open(CACHE).then(async (cache) => {

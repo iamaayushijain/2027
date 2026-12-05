@@ -1,19 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Archive, ArchiveRestore, Database, ListChecks, Palette, Pencil, Plus, Settings2, Target, Trash2 } from "lucide-react";
+import { Database, ListChecks, Palette, Settings2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
-import { MAX_GOALS } from "@/lib/constants";
-import { Button, cn, CloseButton, Modal, Switch, Tag } from "@/components/ui/primitives";
+import { removeAllMyPictures } from "@/lib/pictures";
+import { Button, cn, CloseButton, Modal, Switch } from "@/components/ui/primitives";
 import { RitualsEditor } from "@/components/rituals-editor";
 import { useToast } from "@/components/ui/toast";
 
-type Section = "goals" | "rituals" | "appearance" | "general" | "data";
+type Section = "rituals" | "appearance" | "general" | "data";
 
 const SECTIONS: { id: Section; label: string; icon: React.ElementType }[] = [
-  { id: "goals", label: "Goals", icon: Target },
   { id: "rituals", label: "Daily rituals", icon: ListChecks },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "general", label: "General", icon: Settings2 },
@@ -21,7 +19,7 @@ const SECTIONS: { id: Section; label: string; icon: React.ElementType }[] = [
 ];
 
 export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [section, setSection] = useState<Section>("goals");
+  const [section, setSection] = useState<Section>("rituals");
   return (
     <Modal open={open} onClose={onClose} label="Settings" className="max-w-[900px]">
       <div className="flex h-[min(640px,85vh)] flex-col md:flex-row">
@@ -41,7 +39,6 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           <div className="absolute right-3 top-3">
             <CloseButton onClick={onClose} />
           </div>
-          {section === "goals" && <GoalsSettings onClose={onClose} />}
           {section === "rituals" && (
             <>
               <Heading>Daily rituals</Heading>
@@ -60,64 +57,6 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
 
 function Heading({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-1 border-b border-[var(--line)] pb-3 text-base font-semibold">{children}</h2>;
-}
-
-function GoalsSettings({ onClose }: { onClose: () => void }) {
-  const store = useStore();
-  const toast = useToast();
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const goals = [...store.goals, ...store.drafts];
-  return (
-    <div>
-      <Heading>Goals</Heading>
-      <p className="mb-4 text-sm text-muted">
-        {store.activeGoals.length} of {MAX_GOALS} active. Archive a goal to make room — its history is kept.
-      </p>
-      <div className="divide-y divide-[var(--line)]">
-        {goals.map((g) => (
-          <div key={g.id} className="flex items-center gap-2 py-2">
-            <span className="text-lg">{g.icon}</span>
-            <span className={cn("min-w-0 flex-1 truncate text-sm", g.status === "archived" && "text-faint")}>{g.title || "Untitled"}</span>
-            <Tag color={g.status === "active" ? "blue" : g.status === "achieved" ? "green" : g.status === "draft" ? "yellow" : "gray"}>{g.status}</Tag>
-            <Link href={`/goals/${g.id}/sharpen`} onClick={onClose} className="rounded p-1.5 text-faint hover:bg-hover" aria-label="Edit goal" title="Edit / re-sharpen">
-              <Pencil className="h-3.5 w-3.5" />
-            </Link>
-            {g.status === "archived" ? (
-              <button
-                className="rounded p-1.5 text-faint hover:bg-hover"
-                title="Restore"
-                aria-label="Restore goal"
-                onClick={async () => {
-                  if (store.activeGoals.length >= MAX_GOALS) return toast.error(`You already have ${MAX_GOALS} active goals.`);
-                  await store.setGoalStatus(g.id, "active");
-                }}
-              >
-                <ArchiveRestore className="h-3.5 w-3.5" />
-              </button>
-            ) : g.status !== "draft" ? (
-              <button className="rounded p-1.5 text-faint hover:bg-hover" title="Archive" aria-label="Archive goal" onClick={() => store.setGoalStatus(g.id, "archived")}>
-                <Archive className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-            {confirmDelete === g.id ? (
-              <Button size="sm" variant="danger" onClick={() => { store.deleteGoal(g.id); setConfirmDelete(null); }}>
-                Delete forever
-              </Button>
-            ) : (
-              <button className="rounded p-1.5 text-faint hover:bg-hover" title="Delete" aria-label="Delete goal" onClick={() => setConfirmDelete(g.id)}>
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-      {store.activeGoals.length < MAX_GOALS && (
-        <Link href="/goals/new" onClick={onClose} className="mt-3 inline-flex items-center gap-1.5 rounded px-2 py-1 text-sm text-muted hover:bg-hover">
-          <Plus className="h-4 w-4" /> New goal
-        </Link>
-      )}
-    </div>
-  );
 }
 
 function AppearanceSettings() {
@@ -159,6 +98,18 @@ function GeneralSettings() {
   return (
     <div>
       <Heading>General</Heading>
+      <Row label="Your name" hint="How the app greets you, and the name on your download">
+        <input
+          defaultValue={store.profile?.display_name ?? ""}
+          maxLength={60}
+          onBlur={(e) => {
+            const n = e.target.value.trim();
+            if (n && n !== store.profile?.display_name) store.updateProfile({ display_name: n });
+          }}
+          className="input-box w-auto max-w-[220px]"
+          aria-label="Your name"
+        />
+      </Row>
       <Row label="Timezone" hint="Decides when your day and week roll over">
         <select value={store.profile?.timezone ?? "UTC"} onChange={(e) => store.updateProfile({ timezone: e.target.value })} className="input-box w-auto max-w-[220px]">
           {zones.map((z) => (
@@ -170,9 +121,6 @@ function GeneralSettings() {
       </Row>
       <Row label="Learning mode" hint="Show explanations on every page. When off, tap ⓘ next to a heading for help">
         <Switch checked={store.profile?.learning_mode ?? true} onChange={(v) => store.updateProfile({ learning_mode: v })} />
-      </Row>
-      <Row label="Practice week" hint="Try daily logging and check-ins before 1 January 2027">
-        <Switch checked={!!store.profile?.practice_mode} onChange={(v) => store.updateProfile({ practice_mode: v })} />
       </Row>
     </div>
   );
@@ -186,7 +134,7 @@ function DataSettings() {
 
   const exportAll = async () => {
     const supabase = createClient();
-    const tables = ["profiles", "goals", "milestones", "milestone_checks", "goal_metric_logs", "daily_tasks", "daily_task_logs", "weekly_reflections"];
+    const tables = ["profiles", "life_answers", "wheel_goals", "wheel_entries", "vision_items", "daily_tasks", "daily_task_logs", "reflections", "goals", "milestones", "milestone_checks", "goal_metric_logs", "weekly_reflections"];
     const out: Record<string, unknown> = { exported_at: new Date().toISOString() };
     for (const t of tables) {
       const rows: unknown[] = [];
@@ -212,6 +160,8 @@ function DataSettings() {
   const deleteAccount = async () => {
     setBusy(true);
     const supabase = createClient();
+    // Pictures live in storage, which deleting the account row doesn't reach.
+    if (store.profile) await removeAllMyPictures(store.profile.id).catch(() => {});
     const { error } = await supabase.rpc("delete_my_account");
     if (error) {
       setBusy(false);
@@ -229,9 +179,9 @@ function DataSettings() {
           Export all data
         </Button>
       </Row>
-      <div className="mt-8 rounded-md p-4 shadow-[inset_0_0_0_1px_rgba(235,87,87,0.35)]">
+      <div className="mt-8 rounded-2xl p-4 shadow-[inset_0_0_0_1.5px_rgba(235,87,87,0.35)]">
         <p className="text-sm font-medium text-[#EB5757]">Delete account</p>
-        <p className="mt-1 text-sm text-muted">Permanently deletes your account, goals, check-ins and history. This can&apos;t be undone.</p>
+        <p className="mt-1 text-sm text-muted">Permanently deletes your account, goals, rituals and history. This can&apos;t be undone.</p>
         <p className="mt-3 text-sm text-muted">
           Type <span className="font-mono text-fg">delete</span> to confirm.
         </p>

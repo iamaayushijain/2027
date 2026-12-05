@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, X } from "lucide-react";
+import { QUESTIONS, type LifeAnswer, type QuestionKey } from "@/lib/life";
+import { loadAnswers, saveAnswer } from "@/lib/life-data";
+import { removePictures, uploadPicture, useSignedUrls } from "@/lib/pictures";
+import { Page } from "@/components/shell";
+import { PageGuide } from "@/components/ui/help";
+import { AutoText } from "@/components/auto-text";
+import { Skeleton } from "@/components/ui/primitives";
+import { useToast } from "@/components/ui/toast";
+
+const MAX_PICTURES = 6;
+
+export default function DreamsPage() {
+  const toast = useToast();
+  const [answers, setAnswers] = useState<LifeAnswer[] | null>(null);
+
+  useEffect(() => {
+    loadAnswers()
+      .then(setAnswers)
+      .catch((e: Error) => toast.error(`Couldn't load your answers: ${e.message}`));
+  }, [toast]);
+
+  const urls = useSignedUrls((answers ?? []).flatMap((a) => a.image_paths));
+  const answered = (answers ?? []).filter((a) => a.answer.trim()).length;
+
+  const patch = (question: QuestionKey, fields: Partial<LifeAnswer>) =>
+    setAnswers((list) => {
+      const rest = (list ?? []).filter((a) => a.question !== question);
+      const current = (list ?? []).find((a) => a.question === question) ?? { question, answer: "", image_paths: [] };
+      return [...rest, { ...current, ...fields }];
+    });
+
+  const save = async (question: QuestionKey, fields: Partial<Pick<LifeAnswer, "answer" | "image_paths">>) => {
+    patch(question, fields);
+    try {
+      await saveAnswer(question, fields);
+    } catch (e) {
+      toast.error(`Couldn't save: ${e instanceof Error ? e.message : "unknown error"}`);
+    }
+  };
+
+  return (
+    <Page icon="🌟" title="What I want" properties={answers && <p className="text-muted">{answered} of {QUESTIONS.length} answered</p>}>
+      <p className="-mt-1 text-muted">Who you want to become in 2027, in your own words — and pictures.</p>
+
+      <PageGuide>
+        <p>These are your answers from onboarding. Fill in any you skipped, rewrite them whenever they change, and add pictures that capture each one. Everything saves as you type.</p>
+      </PageGuide>
+
+      {answers == null ? (
+        <Skeleton className="mt-6 h-96 w-full rounded-3xl" />
+      ) : (
+        <div className="mt-6 space-y-3">
+          {QUESTIONS.map((q) => {
+            const a = answers.find((x) => x.question === q.key) ?? { question: q.key, answer: "", image_paths: [] };
+            return (
+              <section key={q.key} className="rounded-3xl bg-card p-5 shadow-soft">
+                <h2 className="text-lg font-bold">
+                  {q.star && <span className="mr-1.5">⭐️</span>}
+                  {q.text}
+                </h2>
+                <div className="mt-2">
+                  <AutoText value={a.answer} minRows={2} placeholder={q.placeholder} label={q.text} className="text-[15px] leading-relaxed" onSave={(t) => save(q.key, { answer: t })} />
+                </div>
+                <AnswerPictures
+                  paths={a.image_paths}
+                  urls={urls}
+                  onChange={(paths, removed) => {
+                    save(q.key, { image_paths: paths });
+                    if (removed) removePictures([removed]);
+                  }}
+                />
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function AnswerPictures({ paths, urls, onChange }: { paths: string[]; urls: Record<string, string>; onChange: (paths: string[], removed?: string) => void }) {
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  const add = async (files: FileList | null) => {
+    const list = Array.from(files ?? []).slice(0, MAX_PICTURES - paths.length);
+    if (!list.length) return;
+    setBusy(true);
+    const added: string[] = [];
+    for (const file of list) {
+      try {
+        added.push(await uploadPicture(file, "dreams"));
+      } catch (e) {
+        toast.error(`${file.name}: ${e instanceof Error ? e.message : "upload failed"}`);
+      }
+    }
+    if (added.length) onChange([...paths, ...added]);
+    setBusy(false);
+  };
+
+  return (
+    <div className="mt-4 flex flex-wrap gap-2">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          add(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      {paths.map((p) => (
+        <div key={p} className="group relative h-24 w-24 overflow-hidden rounded-xl bg-hover">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {urls[p] ? <img src={urls[p]} alt="" className="h-full w-full object-cover" /> : <div className="h-full w-full animate-pulse" />}
+          <button
+            onClick={() => onChange(paths.filter((x) => x !== p), p)}
+            aria-label="Remove picture"
+            className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-card/90 shadow-soft transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+      {paths.length < MAX_PICTURES && (
+        <button
+          onClick={() => input.current?.click()}
+          disabled={busy}
+          className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[var(--line)] text-faint transition-colors hover:bg-hover"
+        >
+          <ImagePlus className="h-5 w-5" />
+          <span className="text-[11px] font-semibold">{busy ? "Uploading…" : "Add picture"}</span>
+        </button>
+      )}
+    </div>
+  );
+}

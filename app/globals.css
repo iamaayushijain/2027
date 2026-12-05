@@ -3,39 +3,72 @@
 @tailwind utilities;
 
 :root {
-  --bg: 255 255 255;
-  --sidebar: 247 247 245;
-  --fg: 55 53 47;
-  --muted: 120 119 116;
-  --faint: 155 154 151;
-  --accent: 35 131 226;
-  --callout: 241 241 239;
-  --line: rgba(55, 53, 47, 0.09);
-  --hover: rgba(55, 53, 47, 0.06);
-  --pressed: rgba(55, 53, 47, 0.12);
-  --vague: #fbf3db;
+  /* Warm cream paper, plum ink, lavender accent */
+  --bg: 255 251 246;
+  --sidebar: 252 245 237;
+  --fg: 61 48 72;
+  --muted: 122 109 132;
+  --faint: 166 155 172;
+  --accent: 124 92 230;
+  --callout: 246 240 255;
+  --card: 255 255 255;
+  --line: rgba(92, 64, 120, 0.1);
+  --hover: rgba(124, 92, 230, 0.07);
+  --pressed: rgba(124, 92, 230, 0.14);
+  --vague: #fff1c7;
+  /* Pastel friends for decoration */
+  --peach: 255 222 205;
+  --mint: 210 242 222;
+  --sky: 214 232 255;
+  --butter: 255 241 194;
+  --blush: 255 219 234;
+  --lilac: 233 224 255;
   color-scheme: light;
 }
 
 .dark {
-  --bg: 25 25 25;
-  --sidebar: 32 32 32;
-  --fg: 225 225 224;
-  --muted: 155 155 155;
-  --faint: 110 110 110;
-  --accent: 46 140 232;
-  --callout: 37 37 37;
-  --line: rgba(255, 255, 255, 0.094);
-  --hover: rgba(255, 255, 255, 0.055);
-  --pressed: rgba(255, 255, 255, 0.1);
-  --vague: rgba(203, 145, 47, 0.25);
+  --bg: 28 23 36;
+  --sidebar: 34 28 44;
+  --fg: 238 232 244;
+  --muted: 172 161 186;
+  --faint: 122 111 138;
+  --accent: 167 143 255;
+  --callout: 44 37 60;
+  --card: 38 32 51;
+  --line: rgba(255, 255, 255, 0.08);
+  --hover: rgba(167, 143, 255, 0.09);
+  --pressed: rgba(167, 143, 255, 0.16);
+  --vague: rgba(214, 170, 60, 0.25);
+  --peach: 74 48 44;
+  --mint: 38 64 52;
+  --sky: 38 52 78;
+  --butter: 70 60 34;
+  --blush: 72 40 58;
+  --lilac: 54 44 86;
   color-scheme: dark;
 }
 
-html,
-body {
+html {
   background: rgb(var(--bg));
   color: rgb(var(--fg));
+}
+
+/* Transparent so the glow below shows through */
+body {
+  background: transparent;
+}
+
+/* Soft pastel glow behind every page */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 28rem at 100% -5%, rgb(var(--peach) / 0.55), transparent 70%),
+    radial-gradient(36rem 26rem at -10% 30%, rgb(var(--lilac) / 0.55), transparent 70%),
+    radial-gradient(40rem 26rem at 70% 110%, rgb(var(--mint) / 0.5), transparent 70%);
 }
 
 body {
@@ -49,33 +82,34 @@ body {
 }
 
 ::selection {
-  background: rgba(35, 131, 226, 0.28);
+  background: rgb(var(--accent) / 0.25);
 }
 
 *:focus-visible {
   outline: 2px solid rgb(var(--accent));
-  outline-offset: 1px;
-  border-radius: 4px;
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
 /* Plain-text style inputs, like editing a page */
 .input-plain {
-  @apply w-full bg-transparent outline-none placeholder:text-faint rounded px-2 py-1.5 -mx-2 transition-colors;
+  @apply w-full bg-transparent outline-none placeholder:text-faint rounded-lg px-2 py-1.5 -mx-2 transition-colors;
 }
 .input-plain:hover {
   background: var(--hover);
 }
 .input-plain:focus {
   background: rgb(var(--bg));
-  box-shadow: inset 0 0 0 1px rgba(35, 131, 226, 0.57), 0 0 0 2px rgba(35, 131, 226, 0.2);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--accent) / 0.55), 0 0 0 4px rgb(var(--accent) / 0.12);
 }
 
 .input-box {
-  @apply w-full rounded bg-callout/60 px-2.5 py-1.5 text-[14px] outline-none placeholder:text-faint;
+  @apply w-full rounded-lg px-3 py-1.5 text-[14px] outline-none placeholder:text-faint;
+  background: rgb(var(--card));
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .input-box:focus {
-  box-shadow: inset 0 0 0 1px rgba(35, 131, 226, 0.57), 0 0 0 2px rgba(35, 131, 226, 0.2);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--accent) / 0.55), 0 0 0 4px rgb(var(--accent) / 0.12);
 }
 
 .scrollbar-thin::-webkit-scrollbar {

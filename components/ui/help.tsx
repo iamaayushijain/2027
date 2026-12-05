@@ -60,20 +60,20 @@ export function SectionHeading({
     <>
       <div className={cn("mb-2 mt-8 flex items-center justify-between gap-3", className)}>
         <div className="flex min-w-0 items-center gap-1">
-          <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
           <button
             onClick={() => setOpen(!shown)}
             aria-label="What is this?"
             aria-expanded={shown}
             title="What is this?"
-            className={cn("inline-flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-hover", shown ? "text-accent" : "text-faint hover:text-muted")}
+            className={cn("inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-hover", shown ? "text-accent" : "text-faint hover:text-muted")}
           >
             <Info className="h-4 w-4" />
           </button>
         </div>
         {aside}
       </div>
-      {shown && <div className="mb-3 animate-fade-in space-y-1.5 rounded-md bg-callout px-3.5 py-2.5 text-sm text-muted">{help}</div>}
+      {shown && <div className="mb-3 animate-fade-in space-y-1.5 rounded-2xl bg-callout px-4 py-3 text-sm text-muted">{help}</div>}
     </>
   );
 }

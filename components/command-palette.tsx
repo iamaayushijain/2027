@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, CalendarDays, CheckCircle2, NotebookPen, Plus, Search, Target } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { Download, Search } from "lucide-react";
+import { NAV } from "@/components/nav";
 import { cn, Modal } from "@/components/ui/primitives";
 
 interface Item {
@@ -16,7 +16,6 @@ interface Item {
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
-  const store = useStore();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
 
@@ -32,25 +31,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       router.push(href);
       onClose();
     };
-    const base: Item[] = [
-      { id: "today", label: "Today", icon: <CalendarDays className="h-4 w-4" />, run: go("/today") },
-      { id: "checkin", label: "Check in", hint: "Milestone check-in on Today", icon: <CheckCircle2 className="h-4 w-4" />, run: go("/today#checkin") },
-      { id: "goals", label: "Goals", icon: <Target className="h-4 w-4" />, run: go("/goals") },
-      { id: "progress", label: "Progress", icon: <BarChart3 className="h-4 w-4" />, run: go("/progress") },
-      { id: "review", label: "Weekly review", icon: <NotebookPen className="h-4 w-4" />, run: go("/review") },
-      { id: "new", label: "New goal", hint: "Sharpen a new goal", icon: <Plus className="h-4 w-4" />, run: go("/goals/new") },
-      { id: "ritual", label: "Add daily ritual", icon: <Plus className="h-4 w-4" />, run: go("/today#rituals") },
+    const all: Item[] = [
+      ...NAV.map((n) => ({ id: n.href, label: n.label, icon: <n.icon className="h-4 w-4" />, run: go(n.href) })),
+      { id: "export", label: "Download my 2027", hint: "PDF of everything", icon: <Download className="h-4 w-4" />, run: () => { window.open("/export", "_blank"); onClose(); } },
     ];
-    const goals: Item[] = store.goals
-      .filter((g) => g.status !== "archived")
-      .flatMap((g) => [
-        { id: g.id, label: g.title || "Untitled", hint: "Goal", icon: <span>{g.icon}</span>, run: go(`/goals/${g.id}`) },
-        ...(g.metric_direction !== "binary" ? [{ id: `${g.id}-log`, label: `Log metric: ${g.metric_name ?? g.title}`, hint: g.title, icon: <span>📈</span>, run: go(`/goals/${g.id}#metric`) }] : []),
-      ]);
-    const all = [...base, ...goals];
     const query = q.trim().toLowerCase();
     return query ? all.filter((i) => `${i.label} ${i.hint ?? ""}`.toLowerCase().includes(query)) : all;
-  }, [q, store.goals, router, onClose]);
+  }, [q, router, onClose]);
 
   return (
     <Modal open={open} onClose={onClose} label="Search" className="max-w-xl">

@@ -41,14 +41,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className={`pointer-events-auto flex animate-slide-up items-center gap-3 rounded-md px-3 py-2 text-sm shadow-pop ${
-              t.tone === "error" ? "bg-[#EB5757] text-white" : "bg-[#2F2F2F] text-white/90 dark:bg-[#3A3A3A]"
+            className={`pointer-events-auto flex animate-slide-up items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold shadow-pop ${
+              t.tone === "error" ? "bg-[#E5605B] text-white" : "bg-fg text-bg"
             }`}
           >
             <span>{t.message}</span>
             {t.action && (
               <button
-                className="rounded px-1.5 py-0.5 font-medium text-[#7FC1FF] hover:bg-white/10"
+                className="rounded-full bg-bg/15 px-2.5 py-0.5 font-bold hover:bg-bg/25"
                 onClick={() => {
                   t.action!.onClick();
                   dismiss(t.id);

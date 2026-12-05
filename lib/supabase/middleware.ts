@@ -52,7 +52,7 @@ export async function updateSession(request: NextRequest) {
       .maybeSingle();
     const onboarded = !!profile?.onboarding_completed;
     if (!onboarded && path !== "/onboarding") return redirect("/onboarding");
-    if (onboarded && (path === "/" || path === "/onboarding")) return redirect("/today");
+    if (onboarded && (path === "/" || path === "/onboarding")) return redirect("/wheel");
   }
 
   return response;

@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Caveat, Nunito } from "next/font/google";
 import "./globals.css";
 import { APP_NAME } from "@/lib/constants";
 import { ToastProvider } from "@/components/ui/toast";
 import { ServiceWorker } from "@/components/service-worker";
+
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", display: "swap" });
+/** Handwriting, for the vision board title and slogans. */
+const caveat = Caveat({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-hand", display: "swap" });
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -16,8 +21,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFBF6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1C1724" },
   ],
 };
 
@@ -26,7 +31,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('theme')||'syste
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${nunito.variable} ${caveat.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

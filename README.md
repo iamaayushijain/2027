@@ -1,16 +1,16 @@
 # 2027
 
-A calm, Notion-style goal system for one person and one year. You sharpen vague wishes into measurable goals, break each goal into milestones, check in three times a week and tick off small daily rituals. The Progress page then shows you how you're really doing.
+A calm, cosy life plan for one person and one year. Write down what you want from 2027, set a goal for each part of your wheel of life and score it every week, collect a vision board, keep daily rituals and reflections — and download it all as one PDF.
 
-**Stack:** Next.js 15 (App Router, TypeScript) · Supabase (Postgres + Google auth) · Tailwind CSS · Recharts
+**Stack:** Next.js 15 (App Router, TypeScript) · Supabase (Postgres, Storage, Google auth) · Tailwind CSS
 
 ---
 
 ## 1. Create the Supabase project
 
 1. Go to <https://supabase.com> → **New project**. Pick any name and region, and set a database password.
-2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql` and `0003_learning_mode.sql`.
-   This creates every table, the Row Level Security rules (each user sees only their own rows), the triggers (10-goal cap, one active milestone per goal, metric syncing) and the chart functions.
+2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql`, `0003_learning_mode.sql`, `0004_two_week_milestones.sql`, `0005_pictures_and_vision_board.sql`, `0006_vision_categories.sql` and `0007_life_plan.sql`, in that order.
+   This creates every table, the private picture storage, and the Row Level Security rules (each user sees only their own rows).
 3. Open **Project Settings → API** and copy:
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
    - **Publishable** key → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
@@ -45,7 +45,7 @@ npm run dev
 
 Open <http://localhost:3000> and click **Continue with Google**.
 
-Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests for the clarity scoring).
+Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests for the wheel-of-life logic).
 
 ## 4. Deploy to Vercel
 
@@ -64,38 +64,41 @@ Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests 
 
 | Piece | Where |
 |---|---|
-| Database schema, RLS, triggers, chart RPCs | `supabase/migrations/0001_init.sql`, `0002_harden_rls.sql`, `0003_learning_mode.sql` |
+| Database schema, RLS, storage | `supabase/migrations/*.sql` (0007 adds the life plan) |
 | Auth: Google only, session refresh and route guarding | `middleware.ts`, `lib/supabase/*`, `app/auth/callback` |
-| Goal saving (Zod validation + clarity score computed on the server) | `app/actions.ts` |
-| Clarity scoring + vague-word detection (pure, unit-tested) | `lib/clarity.ts` |
-| "Sharpen your goal" guided flow (19 steps) | `components/goal-wizard/sharpen-flow.tsx` |
-| Client data store with optimistic updates and undo | `lib/store.tsx` |
-| Pages | `app/(app)/today`, `goals`, `progress`, `review`, `app/onboarding` |
-| Design tokens (Notion-like light/dark palette) | `app/globals.css`, `tailwind.config.ts`, `lib/constants.ts` |
+| Questions, wheel areas, month carry-forward (pure, unit-tested) | `lib/life.ts` |
+| Reads and writes for answers, wheel and reflections | `lib/life-data.ts` |
+| Vision board categories, collage layout and canvas drawing | `lib/vision.ts` |
+| Pictures: shrink, upload, signed URLs | `lib/pictures.ts` |
+| Profile + daily rituals store with optimistic updates | `lib/store.tsx` |
+| Pages | `app/(app)/wheel`, `vision`, `rituals`, `dreams`, `app/onboarding`, `app/export` |
+| Design tokens (warm pastel light/dark palette) | `app/globals.css`, `tailwind.config.ts` |
 
 **Renaming the app:** change `APP_NAME` in `lib/constants.ts`, plus `name` and `short_name` in `public/manifest.webmanifest`.
 
-**Tuning:** `STREAK_THRESHOLD` (0.7), `MAX_GOALS`, `MIN_MILESTONES` / `MAX_MILESTONES` and `CLARITY_GOOD` all live in `lib/constants.ts`.
+### Onboarding
+1. **What do I want?** Ten questions (the first four starred), each answered in free text.
+2. **What can I do?** One 2027 goal for each area of the wheel of life: Body, Mind, Soul, Mission, Money, Growth, Family, Friends, Romance.
+3. **Non-negotiables:** daily rituals.
 
-### The weekly rhythm
-- **Monday:** start-of-week check ("Committed to this milestone this week?")
-- **Wednesday/Thursday:** mid-week check ("On track?")
-- **Saturday/Sunday:** end-of-week check ("Made the progress you planned?"), plus your current metric value for numeric goals and an optional reflection
+Every step can be skipped; everything saves as you type and can be filled in later.
 
-A missed check can still be filled in later the same week. Any check marked ✗ asks for a short reason, which feeds the "What gets in the way" chart.
+### The four sections
+- **Wheel of life** (home): one table per month. Score each area out of 10 for weeks 1–4 (days 29–31 count as week 4), plus feedback, the goal and why the goal. A month's goal and why carry forward from the latest earlier month, then from the onboarding goal.
+- **Vision board:** 4 pictures each for physical health, emotional health, social life, career, how you look, and "anything goes" (where quotes count too). Once every part has 4, the 1600×2000 poster is split into tiles that cover it completely, with a title card and stickers. Shuffle picks a new seed; Download saves a PNG.
+- **Daily rituals:** tick today's rituals, edit them, and write a daily reflection (mood + thoughts). Past reflections are listed below.
+- **What I want:** the ten answers, editable, with up to 6 pictures each.
 
-### Before 1 January 2027
-You can set everything up now. Today shows a countdown, and logging switches on automatically on 1 Jan. To try logging earlier, turn on **Settings → General → Practice week**.
+**Download my 2027** (sidebar) opens a print-ready page — life goals, wheel of life, vision board, daily rituals — and the browser's print dialog, where *Save as PDF* makes the file.
+
+Pictures live in a **private** Supabase Storage bucket (`pictures`), one folder per user, shown through 1-hour signed URLs and shrunk to 1600px JPEG in the browser before upload.
 
 ---
 
 ## Assumptions & choices
 
-- **One check-in per goal per slot.** Checks are unique per *goal + week + check type*, and each one records the milestone that was active at the time. That way, finishing a milestone mid-week doesn't make you answer the same check twice.
-- **Daily streak and heatmap are based on daily rituals.** A day counts towards the streak when at least 70% of that day's rituals are done. Days with no rituals scheduled don't break the streak. Milestone checks have their own weekly-consistency chart.
+- **The earlier goal features were removed** (goals with mini targets, Today, Progress, Weekly review). Their tables stay in the database so nothing is lost, and Settings → Data export still includes them.
 - **Removing a ritual archives it** instead of deleting it, so past days keep their real totals.
-- **Goals are saved as drafts** while you go through the Sharpen flow, so you can leave and resume later. Drafts don't count toward the 10-goal cap and don't appear on Today.
-- **Theme and goal-view choice are per device** (saved in the browser). Everything else is in Supabase.
-- **Lean dependencies.** shadcn/ui and Framer Motion were left out: the Notion-style components are hand-built and the animations are CSS (with `prefers-reduced-motion` respected). No analytics and no AI APIs. The clarity checker is rule-based.
-- **Deleting your account** uses a `security definer` function (`delete_my_account`) that removes your auth user, and everything else is deleted with it. No service-role key is needed in the app.
-- **Currency formatting** uses the Indian style (₹1,50,000). You can change it in `formatNum` in `lib/store.tsx`.
+- **Theme and the vision board shuffle are per device** (saved in the browser). Everything else is in Supabase.
+- **Lean dependencies.** Components are hand-built and animations are CSS (with `prefers-reduced-motion` respected). No analytics and no AI APIs.
+- **Deleting your account** removes your pictures from storage, then uses a `security definer` function (`delete_my_account`) that removes your auth user; everything else is deleted with it. No service-role key is needed in the app.

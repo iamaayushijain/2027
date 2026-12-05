@@ -11,7 +11,6 @@ const DAY_LABEL: Record<DayType, string> = { weekday: "Weekdays", weekend: "Week
 export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) {
   const store = useStore();
   const tasks = store.tasks.filter((t) => t.is_active);
-  const goals = store.goals.filter((g) => g.status === "active");
 
   const Section = ({ type }: { type: "weekday" | "weekend" }) => {
     const list = tasks.filter((t) => t.day_type === type || t.day_type === "both");
@@ -22,7 +21,7 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
         <div className="space-y-0.5">
           {list.map((t) => (
             <div key={t.id + type} className="group flex items-center gap-2 rounded py-0.5">
-              <span className="h-4 w-4 shrink-0 rounded-[3px] shadow-[inset_0_0_0_1.5px_rgb(var(--fg)/0.45)]" aria-hidden />
+              <span className="h-4 w-4 shrink-0 rounded-full shadow-[inset_0_0_0_2px_rgb(var(--accent)/0.4)]" aria-hidden />
               <input
                 defaultValue={t.title}
                 onBlur={(e) => {
@@ -44,21 +43,6 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
                   </option>
                 ))}
               </select>
-              {goals.length > 0 && (
-                <select
-                  value={t.linked_goal_id ?? ""}
-                  onChange={(e) => store.updateTask(t.id, { linked_goal_id: e.target.value || null })}
-                  className="hidden max-w-[130px] rounded bg-transparent px-1 py-0.5 text-xs text-muted hover:bg-hover sm:block"
-                  aria-label="Linked goal"
-                >
-                  <option value="">No goal</option>
-                  {goals.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.icon} {g.title}
-                    </option>
-                  ))}
-                </select>
-              )}
               <button onClick={() => store.archiveTask(t.id)} className="rounded p-1 text-faint opacity-0 hover:bg-hover group-hover:opacity-100 focus:opacity-100" aria-label={`Remove ${t.title}`}>
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -81,7 +65,7 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
             {suggestions
               .filter((s) => !tasks.some((t) => t.title.toLowerCase() === s.toLowerCase()))
               .map((s) => (
-                <button key={s} onClick={() => store.addTask({ title: s, day_type: "weekday" })} className={cn("rounded-[3px] bg-hover px-2 py-0.5 text-left text-sm text-muted hover:bg-pressed")}>
+                <button key={s} onClick={() => store.addTask({ title: s, day_type: "weekday" })} className={cn("rounded-full bg-hover px-3 py-1 text-left text-sm font-semibold text-muted hover:bg-pressed")}>
                   + {s}
                 </button>
               ))}
