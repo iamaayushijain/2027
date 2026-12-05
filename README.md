@@ -9,7 +9,7 @@ A calm, cosy life plan for one person and one year. Write down what you want fro
 ## 1. Create the Supabase project
 
 1. Go to <https://supabase.com> → **New project**. Pick any name and region, and set a database password.
-2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql`, `0003_learning_mode.sql`, `0004_two_week_milestones.sql`, `0005_pictures_and_vision_board.sql`, `0006_vision_categories.sql` and `0007_life_plan.sql`, in that order.
+2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql`, `0003_learning_mode.sql`, `0004_two_week_milestones.sql`, `0005_pictures_and_vision_board.sql`, `0006_vision_categories.sql`, `0007_life_plan.sql` and `0008_new_questions.sql`, in that order.
    This creates every table, the private picture storage, and the Row Level Security rules (each user sees only their own rows).
 3. Open **Project Settings → API** and copy:
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
@@ -77,7 +77,7 @@ Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests 
 **Renaming the app:** change `APP_NAME` in `lib/constants.ts`, plus `name` and `short_name` in `public/manifest.webmanifest`.
 
 ### Onboarding
-1. **What do I want?** Ten questions (the first four starred), each answered in free text.
+1. **What do I want?** Five reflective questions, one per screen with its own illustration, each answered in free text.
 2. **What can I do?** One 2027 goal for each area of the wheel of life: Body, Mind, Soul, Mission, Money, Growth, Family, Friends, Romance.
 3. **Non-negotiables:** daily rituals.
 

@@ -8,7 +8,8 @@ import { removePictures, uploadPicture, useSignedUrls } from "@/lib/pictures";
 import { Page } from "@/components/shell";
 import { PageGuide } from "@/components/ui/help";
 import { AutoText } from "@/components/auto-text";
-import { Skeleton } from "@/components/ui/primitives";
+import { cn, Skeleton } from "@/components/ui/primitives";
+import { QuestionArt } from "@/components/question-art";
 import { useToast } from "@/components/ui/toast";
 
 const MAX_PICTURES = 6;
@@ -44,7 +45,7 @@ export default function DreamsPage() {
 
   return (
     <Page icon="🌟" title="What I want" properties={answers && <p className="text-muted">{answered} of {QUESTIONS.length} answered</p>}>
-      <p className="-mt-1 text-muted">Who you want to become in 2027, in your own words — and pictures.</p>
+      <p className="-mt-1 text-muted">What you really want from 2027, in your own words — and pictures.</p>
 
       <PageGuide>
         <p>These are your answers from onboarding. Fill in any you skipped, rewrite them whenever they change, and add pictures that capture each one. Everything saves as you type.</p>
@@ -58,12 +59,17 @@ export default function DreamsPage() {
             const a = answers.find((x) => x.question === q.key) ?? { question: q.key, answer: "", image_paths: [] };
             return (
               <section key={q.key} className="rounded-3xl bg-card p-5 shadow-soft">
-                <h2 className="text-lg font-bold">
-                  {q.star && <span className="mr-1.5">⭐️</span>}
-                  {q.text}
-                </h2>
+                <div className="flex items-start gap-4">
+                  <div className={cn("hidden w-28 shrink-0 overflow-hidden rounded-xl p-1 sm:block", q.tone)}>
+                    <QuestionArt question={q.key} className="block h-auto w-full rounded-lg" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold leading-snug">{q.text}</h2>
+                    <p className="mt-1 text-sm text-muted">{q.hint}</p>
+                  </div>
+                </div>
                 <div className="mt-2">
-                  <AutoText value={a.answer} minRows={2} placeholder={q.placeholder} label={q.text} className="text-[15px] leading-relaxed" onSave={(t) => save(q.key, { answer: t })} />
+                  <AutoText value={a.answer} minRows={3} placeholder={q.placeholder} label={q.text} className="text-[15px] leading-relaxed" onSave={(t) => save(q.key, { answer: t })} />
                 </div>
                 <AnswerPictures
                   paths={a.image_paths}

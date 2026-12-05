@@ -155,10 +155,7 @@ export default function ExportPage() {
               const a = data.answers.find((x) => x.question === q.key)!;
               return (
                 <div key={q.key} className="keep rounded-2xl border p-4" style={{ borderColor: LINE }}>
-                  <h3 className="font-bold">
-                    {q.star && "⭐️ "}
-                    {q.text}
-                  </h3>
+                  <h3 className="font-bold">{q.text}</h3>
                   {a.answer.trim() && <p className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed">{a.answer}</p>}
                   {a.image_paths.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">

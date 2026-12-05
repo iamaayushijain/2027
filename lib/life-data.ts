@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import type { AreaKey, LifeAnswer, QuestionKey, Reflection, WheelEntry, WheelGoal } from "@/lib/life";
+import { QUESTIONS, type AreaKey, type LifeAnswer, type QuestionKey, type Reflection, type WheelEntry, type WheelGoal } from "@/lib/life";
 
 /** Reads and writes for the life plan. Every call runs as the signed-in user, so RLS keeps it to their rows. */
 
@@ -21,7 +21,9 @@ function check<T>({ data, error }: Result<T>): T {
 }
 
 export async function loadAnswers(): Promise<LifeAnswer[]> {
-  return check<LifeAnswer[]>(await createClient().from("life_answers").select("question, answer, image_paths")) ?? [];
+  const rows = check<LifeAnswer[]>(await createClient().from("life_answers").select("question, answer, image_paths")) ?? [];
+  // Answers to retired questions stay in the database but aren't shown.
+  return rows.filter((r) => QUESTIONS.some((q) => q.key === r.question));
 }
 
 export async function saveAnswer(question: QuestionKey, fields: Partial<Pick<LifeAnswer, "answer" | "image_paths">>) {

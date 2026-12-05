@@ -1,16 +1,41 @@
 /** The life plan: "what do I want?" questions, the wheel of life areas, and how months carry forward. */
 
 export const QUESTIONS = [
-  { key: "learn", text: "What do you want to learn?", star: true, placeholder: "A language, a skill, an instrument…" },
-  { key: "have", text: "What do you want to have?", star: true, placeholder: "A home, savings, a calm morning…" },
-  { key: "be", text: "Who do you want to be?", star: true, placeholder: "Someone who is kind, brave, healthy…" },
-  { key: "do", text: "What do you want to do?", star: true, placeholder: "Run a half marathon, start a business…" },
-  { key: "go", text: "Where do you want to go?", star: false, placeholder: "Places, trips, cities…" },
-  { key: "create", text: "What do you want to create?", star: false, placeholder: "Art, a product, a garden…" },
-  { key: "contribute", text: "What do you want to contribute to?", star: false, placeholder: "A cause, your community, a friend…" },
-  { key: "experience", text: "What do you want to experience?", star: false, placeholder: "Moments, feelings, adventures…" },
-  { key: "see", text: "What do you want to see?", star: false, placeholder: "Concerts, wonders, people…" },
-  { key: "try", text: "What do you want to try?", star: false, placeholder: "Pottery, surfing, a new food…" },
+  {
+    key: "movie",
+    text: "What would the audience in a movie of your life scream at you to do?",
+    hint: "Name the one thing you know you should do right now but keep putting off.",
+    placeholder: "The thing I keep putting off is…",
+    tone: "bg-blush",
+  },
+  {
+    key: "wins",
+    text: "If you fast-forward to the end of the year, what are three work wins and three life wins you want?",
+    hint: "Keep the list short and concrete.",
+    placeholder: "Work wins:\n1.\n2.\n3.\n\nLife wins:\n1.\n2.\n3.",
+    tone: "bg-sky",
+  },
+  {
+    key: "leverage",
+    text: "If everything else stays the same, where would one change make the biggest difference?",
+    hint: "Spot your highest-leverage habit, boundary, or project.",
+    placeholder: "If I only changed one thing, it would be…",
+    tone: "bg-mint",
+  },
+  {
+    key: "lookback",
+    text: "What happened this year that you're proud of, and what didn't go to plan?",
+    hint: "Flip through your calendar to spot real wins, challenges, and new relationships.",
+    placeholder: "I'm proud that…\nWhat didn't go to plan…\nNew people in my life…",
+    tone: "bg-butter",
+  },
+  {
+    key: "why",
+    text: "Why do I actually want this goal?",
+    hint: "Ask \"why\" five times to get past surface pressure and find what truly motivates you.",
+    placeholder: "My goal is…\nWhy? …\nWhy? …\nWhy? …\nWhy? …\nWhy? …",
+    tone: "bg-lilac",
+  },
 ] as const;
 export type QuestionKey = (typeof QUESTIONS)[number]["key"];
 

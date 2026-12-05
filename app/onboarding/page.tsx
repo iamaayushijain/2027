@@ -3,17 +3,18 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { AREAS, GROUP_TONES, QUESTIONS, type LifeAnswer, type WheelGoal } from "@/lib/life";
+import { AREAS, GROUP_TONES, QUESTIONS, type LifeAnswer, type QuestionKey, type WheelGoal } from "@/lib/life";
 import { loadAnswers, loadWheel, saveAnswer, saveWheelGoal } from "@/lib/life-data";
 import { celebrateBig } from "@/lib/celebrate";
 import { APP_NAME } from "@/lib/constants";
 import { AutoText } from "@/components/auto-text";
+import { QuestionArt } from "@/components/question-art";
 import { RitualsEditor } from "@/components/rituals-editor";
 import { Button, Callout, cn, ProgressBar, Skeleton } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 
-/** name → welcome → what do I want (starred, then the rest) → wheel of life → non-negotiables → done */
-const STEPS = ["name", "welcome", "want-1", "want-2", "wheel", "rituals", "done"] as const;
+/** name → welcome → what do I want (one question per screen) → wheel of life → non-negotiables → done */
+const STEPS = ["name", "welcome", ...QUESTIONS.map((q) => q.key), "wheel", "rituals", "done"] as const;
 type Step = (typeof STEPS)[number];
 
 const RITUAL_SUGGESTIONS = ["Drink 8 glasses of water", "Move for 30 minutes", "Read 10 pages", "Journal for 5 minutes", "No phone for the first hour", "In bed by 11 pm"];
@@ -65,7 +66,7 @@ export default function Onboarding() {
   const index = STEPS.indexOf(step);
   const name = store.profile?.display_name?.trim();
   const answerOf = (key: string) => answers.find((a) => a.question === key)?.answer ?? "";
-  const saveAnswerText = (key: (typeof QUESTIONS)[number]["key"], text: string) =>
+  const saveAnswerText = (key: QuestionKey, text: string) =>
     saveAnswer(key, { answer: text })
       .then(() => setAnswers((list) => [...list.filter((a) => a.question !== key), { question: key, answer: text, image_paths: list.find((a) => a.question === key)?.image_paths ?? [] }]))
       .catch((e: Error) => toast.error(`Couldn't save: ${e.message}`));
@@ -86,21 +87,26 @@ export default function Onboarding() {
     </div>
   );
 
-  const questionList = (star: boolean) => (
-    <div className="mt-8 space-y-3">
-      {QUESTIONS.filter((q) => q.star === star).map((q, i) => (
-        <section key={q.key} className="rounded-2xl bg-card p-5 shadow-soft">
-          <h2 className="text-lg font-bold">
-            {q.star && <span className="mr-1.5">⭐️</span>}
-            {q.text}
-          </h2>
-          <div className="mt-2">
-            <AutoText value={answerOf(q.key)} minRows={3} autoFocus={i === 0} placeholder={q.placeholder} label={q.text} className="text-[15px] leading-relaxed" onSave={(t) => saveAnswerText(q.key, t)} />
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+  const question = QUESTIONS.findIndex((q) => q.key === step);
+  const questionScreen = (i: number) => {
+    const q = QUESTIONS[i];
+    return (
+      <>
+        <p className="text-xs font-extrabold uppercase tracking-wider text-accent">
+          Part 1 of 3 · What do I want? · {i + 1} of {QUESTIONS.length}
+        </p>
+        <div className={cn("mt-4 overflow-hidden rounded-3xl p-2 shadow-soft", q.tone)}>
+          <QuestionArt question={q.key} className="block h-auto w-full rounded-2xl" />
+        </div>
+        <h1 className="mt-7 text-[28px] font-extrabold leading-tight tracking-tight md:text-[32px]">{q.text}</h1>
+        <p className="mt-2 text-muted">{q.hint}</p>
+        <div className="mt-6 rounded-2xl bg-card p-5 shadow-soft">
+          <AutoText value={answerOf(q.key)} minRows={5} autoFocus placeholder={q.placeholder} label={q.text} className="text-[15px] leading-relaxed" onSave={(t) => saveAnswerText(q.key, t)} />
+        </div>
+        {nav(STEPS[index - 1], STEPS[index + 1], i === QUESTIONS.length - 1 ? "On to my wheel" : "Next question")}
+      </>
+    );
+  };
 
   return (
     <div className="min-h-screen">
@@ -145,7 +151,7 @@ export default function Onboarding() {
               <Callout icon="🧭" className="mt-8 bg-lilac">
                 <ol className="space-y-1.5 text-[15px]">
                   <li>
-                    <span className="font-bold">1. What do I want?</span> <span className="text-muted">Ten questions about your year. Write as much or as little as you like.</span>
+                    <span className="font-bold">1. What do I want?</span> <span className="text-muted">Five questions to find what you really want. Write as much or as little as you like.</span>
                   </li>
                   <li>
                     <span className="font-bold">2. What can I do?</span> <span className="text-muted">One goal for each of the nine parts of your life.</span>
@@ -160,32 +166,14 @@ export default function Onboarding() {
                 <Button onClick={() => go("name")}>
                   <ArrowLeft className="h-4 w-4" /> Back
                 </Button>
-                <Button variant="primary" onClick={() => go("want-1")}>
+                <Button variant="primary" onClick={() => go(QUESTIONS[0].key)}>
                   Let&apos;s start <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </>
           )}
 
-          {step === "want-1" && (
-            <>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-accent">Part 1 of 3 · What do I want?</p>
-              <h1 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight">Start with the big four</h1>
-              <p className="mt-2 text-muted">Imagine it&apos;s the end of 2027 and it was a wonderful year. Write freely — a sentence or a whole paragraph.</p>
-              {questionList(true)}
-              {nav("welcome", "want-2")}
-            </>
-          )}
-
-          {step === "want-2" && (
-            <>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-accent">Part 1 of 3 · What do I want?</p>
-              <h1 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight">And everything else</h1>
-              <p className="mt-2 text-muted">Answer the ones that spark something; skip the rest.</p>
-              {questionList(false)}
-              {nav("want-1", "wheel")}
-            </>
-          )}
+          {question >= 0 && questionScreen(question)}
 
           {step === "wheel" && (
             <>
@@ -215,7 +203,7 @@ export default function Onboarding() {
                   </div>
                 ))}
               </div>
-              {nav("want-2", "rituals")}
+              {nav(QUESTIONS[QUESTIONS.length - 1].key, "rituals")}
             </>
           )}
 
