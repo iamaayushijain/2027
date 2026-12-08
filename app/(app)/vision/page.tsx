@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, ImagePlus, Plus, Shuffle, X } from "lucide-react";
+import { Download, Image as ImageIcon, ImagePlus, Laptop, Plus, Shuffle, Smartphone, Tablet, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { removePictures, uploadPicture, useSignedUrls } from "@/lib/pictures";
 import { Page } from "@/components/shell";
 import { PageGuide } from "@/components/ui/help";
 import { Button, cn, ProgressBar, Skeleton, ToggleBlock } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { ACCENT, arrange, BOARD_H, BOARD_W, BORDER, CATEGORIES, categoryOf, drawBoard, INK, PAPER, PER_CATEGORY, quoteSize, SHADOW, TAPE, TILE_SCALE, TITLE, TOTAL_NEEDED, type CategoryId, type Sticker, type Tile, type VisionItem } from "@/lib/vision";
+import { arrange, CATEGORIES, categoryOf, drawBoard, FORMATS, PAPER, PER_CATEGORY, TOTAL_NEEDED, type CategoryId, type FormatId, type Layout, type VisionItem } from "@/lib/vision";
+
+const FORMAT_ICONS: Record<FormatId, typeof Laptop> = { poster: ImageIcon, laptop: Laptop, tablet: Tablet, phone: Smartphone };
+/** How wide each preview may get, so tall phone boards don't fill the whole screen. */
+const PREVIEW_WIDTH: Record<FormatId, string> = { poster: "max-w-3xl", laptop: "max-w-4xl", tablet: "max-w-xl", phone: "max-w-sm" };
 
 function readSeed() {
   try {
@@ -24,6 +28,7 @@ export default function VisionPage() {
   const [seed, setSeed] = useState(2027);
   const [uploading, setUploading] = useState<{ category: CategoryId; done: number; total: number } | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [format, setFormat] = useState<FormatId>("poster");
 
   useEffect(() => {
     setSeed(readSeed());
@@ -42,7 +47,7 @@ export default function VisionPage() {
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, all.filter((i) => categoryOf(i) === c.id).length])) as Record<CategoryId, number>;
   const filled = CATEGORIES.reduce((sum, c) => sum + Math.min(PER_CATEGORY, counts[c.id]), 0);
   const ready = filled >= TOTAL_NEEDED;
-  const { tiles, stickers } = useMemo(() => arrange(items ?? [], seed), [items, seed]);
+  const layout = useMemo(() => arrange(items ?? [], seed, format), [items, seed, format]);
 
   const addPictures = async (category: CategoryId, files: FileList | null) => {
     const list = Array.from(files ?? []);
@@ -91,12 +96,12 @@ export default function VisionPage() {
   const download = async () => {
     setDownloading(true);
     try {
-      const canvas = await drawBoard(tiles, stickers, urls);
+      const canvas = await drawBoard(layout, urls);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("no image");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "vision-board-2027.png";
+      a.download = `vision-board-2027-${format}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch {
@@ -130,22 +135,41 @@ export default function VisionPage() {
 
       <PageGuide>
         <p>Add {PER_CATEGORY} pictures for each part of your life: physical health, emotional health, social life, career, how you look, and an &ldquo;anything goes&rdquo; set where quotes count too. You can add more than {PER_CATEGORY} anywhere.</p>
-        <p>Once every part has {PER_CATEGORY}, they&apos;re turned into a full collage. Tap <span className="text-fg">Shuffle</span> for a new arrangement and <span className="text-fg">Download</span> to save it as a picture — it makes a lovely phone wallpaper.</p>
+        <p>Once every part has {PER_CATEGORY}, they&apos;re turned into a full collage. Tap <span className="text-fg">Shuffle</span> for a new arrangement, pick a size (poster, laptop, tablet or phone) and <span className="text-fg">Download</span> it as a picture or wallpaper.</p>
       </PageGuide>
 
       {items == null ? (
         <Skeleton className="mt-6 h-96 w-full rounded-3xl" />
       ) : ready ? (
         <>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1 rounded-2xl bg-hover p-1" role="group" aria-label="Board size">
+              {(Object.keys(FORMATS) as FormatId[]).map((f) => {
+                const Icon = FORMAT_ICONS[f];
+                return (
+                  <button
+                    key={f}
+                    onClick={() => setFormat(f)}
+                    aria-pressed={format === f}
+                    title={FORMATS[f].hint}
+                    className={cn("flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors", format === f ? "bg-card text-fg shadow-soft" : "text-muted hover:text-fg")}
+                  >
+                    <Icon className="h-4 w-4" /> {FORMATS[f].label}
+                  </button>
+                );
+              })}
+            </div>
             <Button variant="outline" onClick={shuffle}>
               <Shuffle className="h-4 w-4" /> Shuffle
             </Button>
             <Button variant="primary" onClick={download} disabled={downloading}>
-              <Download className="h-4 w-4" /> {downloading ? "Preparing…" : "Download"}
+              <Download className="h-4 w-4" /> {downloading ? "Preparing…" : `Download ${FORMATS[format].label.toLowerCase()}${format === "poster" ? "" : " wallpaper"}`}
             </Button>
           </div>
-          <Board tiles={tiles} stickers={stickers} urls={urls} />
+          <p className="mt-2 text-xs text-faint">
+            {FORMATS[format].hint} · {FORMATS[format].w} × {FORMATS[format].h}
+          </p>
+          <Board layout={layout} urls={urls} className={PREVIEW_WIDTH[format]} />
           <div className="mt-8">
             <ToggleBlock title={`Edit your pictures (${all.length})`}>{categories}</ToggleBlock>
           </div>
@@ -281,69 +305,33 @@ function CategoryCard({
   );
 }
 
-/** The collage, drawn on the poster and scaled to the available width. */
-function Board({ tiles, stickers, urls }: { tiles: Tile[]; stickers: Sticker[]; urls: Record<string, string> }) {
+/** The collage, drawn on a canvas at full size and scaled down to fit: exactly what downloads. */
+function Board({ layout, urls, className }: { layout: Layout; urls: Record<string, string>; className?: string }) {
   const wrap = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.4);
+  const [drawing, setDrawing] = useState(true);
 
   useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / BOARD_W));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    let cancelled = false;
+    setDrawing(true);
+    drawBoard(layout, urls)
+      .then((canvas) => {
+        if (cancelled || !wrap.current) return;
+        canvas.className = "block h-auto w-full";
+        canvas.setAttribute("aria-label", "Your vision board");
+        canvas.setAttribute("role", "img");
+        wrap.current.replaceChildren(canvas);
+      })
+      .catch(() => {})
+      .finally(() => !cancelled && setDrawing(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [layout, urls]);
 
   return (
-    <div ref={wrap} className="mx-auto mt-4 w-full max-w-3xl overflow-hidden rounded-3xl shadow-pop" style={{ height: BOARD_H * scale, background: PAPER }}>
-      <div className="relative origin-top-left" style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})` }}>
-        {tiles.map((t) => {
-          const style = { left: t.x, top: t.y, width: t.w, height: t.h, transform: `rotate(${t.rot}deg) scale(${TILE_SCALE})`, boxShadow: `0 8px 24px ${SHADOW}` };
-          if (t.item.kind === "slogan") {
-            return (
-              <div key={t.item.id} className="absolute flex items-center justify-center p-8 text-center font-hand font-bold leading-[1.05]" style={{ ...style, background: t.color, color: INK, fontSize: quoteSize(t) }}>
-                {t.item.text}
-              </div>
-            );
-          }
-          const url = t.item.image_path ? urls[t.item.image_path] : undefined;
-          return (
-            <div key={t.item.id} className="absolute bg-white" style={{ ...style, padding: BORDER }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {url ? <img src={url} crossOrigin="anonymous" alt="" className="h-full w-full object-cover" /> : <div className="h-full w-full animate-pulse bg-[#EFE9F5]" />}
-            </div>
-          );
-        })}
-
-        {stickers.map((s, i) => (
-          <span key={i} className="absolute leading-none" style={{ left: s.x, top: s.y, fontSize: s.size, transform: `translate(-50%, -50%) rotate(${s.rot}deg)`, filter: "drop-shadow(0 4px 6px rgba(60,30,90,0.25))" }}>
-            {s.emoji}
-          </span>
-        ))}
-
-        {/* Title card */}
-        <div
-          className="absolute flex flex-col items-center justify-center"
-          style={{
-            left: (BOARD_W - TITLE.w) / 2,
-            top: (BOARD_H - TITLE.h) / 2,
-            width: TITLE.w,
-            height: TITLE.h,
-            background: PAPER,
-            transform: `rotate(${TITLE.rot}deg)`,
-            boxShadow: `0 16px 40px ${SHADOW}`,
-          }}
-        >
-          <span className="absolute -top-4 left-10 h-9 w-32 -rotate-6" style={{ background: TAPE }} />
-          <span className="absolute -top-4 right-10 h-9 w-32 rotate-6" style={{ background: TAPE }} />
-          <span className="font-hand text-[104px] font-bold leading-none" style={{ color: INK }}>
-            Vision Board
-          </span>
-          <span className="mt-2 font-hand text-[120px] font-bold leading-none" style={{ color: ACCENT }}>
-            2027
-          </span>
-        </div>
-      </div>
+    <div className={cn("relative mx-auto mt-4 w-full overflow-hidden rounded-3xl shadow-pop", className)} style={{ background: PAPER, aspectRatio: `${layout.w} / ${layout.h}` }}>
+      <div ref={wrap} />
+      {drawing && <div className="absolute inset-0 animate-pulse bg-white/40" />}
     </div>
   );
 }

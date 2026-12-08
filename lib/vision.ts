@@ -1,4 +1,4 @@
-/** The vision board: life-area categories, the collage layout, and drawing it to a canvas for download. */
+/** The vision board: life-area categories, the messy collage layout, and drawing it to a canvas. */
 
 /** Four of each. "Anything goes" also takes quotes. */
 export const PER_CATEGORY = 4;
@@ -13,20 +13,25 @@ export const CATEGORIES = [
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
 export const TOTAL_NEEDED = CATEGORIES.length * PER_CATEGORY;
 
-/* The collage is laid out on a fixed 1600×2000 poster, scaled to fit the screen, so the
-   downloaded PNG matches what you see. It stays light in dark mode, like paper. */
-export const BOARD_W = 1600;
-export const BOARD_H = 2000;
-export const BORDER = 8;
-export const TILE_SCALE = 1.07; // tiles overlap a little, so no background peeks through
+/* The collage is drawn on a canvas at the chosen size: a poster, or a wallpaper for a laptop,
+   tablet or phone. The preview on screen is the same canvas, so the download matches exactly.
+   It stays light in dark mode, like paper. */
+export const FORMATS = {
+  poster: { label: "Poster", w: 1600, h: 2000, hint: "To print or share" },
+  laptop: { label: "Laptop", w: 2560, h: 1600, hint: "Desktop wallpaper" },
+  tablet: { label: "Tablet", w: 2048, h: 2732, hint: "iPad wallpaper" },
+  phone: { label: "Phone", w: 1290, h: 2796, hint: "Lock screen wallpaper" },
+} as const;
+export type FormatId = keyof typeof FORMATS;
+
 export const PAPER = "#FFFBF6";
 export const INK = "#3D3048";
 export const ACCENT = "#7C5CE6";
+const SHADOW = "rgba(60, 30, 90, 0.25)";
+const BORDER = 8;
 const NOTE_COLORS = ["#FFDECD", "#D2F2DE", "#D6E8FF", "#FFF1C2", "#FFDBEA", "#E9E0FF"];
+const TAPE = "rgba(255, 236, 170, 0.9)";
 const STICKERS = ["✨", "🌸", "💫", "🌷", "⭐", "🦋", "🌈", "💖"];
-export const TAPE = "rgba(255, 236, 170, 0.9)";
-export const SHADOW = "rgba(60, 30, 90, 0.25)";
-export const TITLE = { w: 840, h: 320, rot: -2 };
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 export interface VisionItem {
@@ -45,6 +50,7 @@ export interface Tile {
   w: number;
   h: number;
   rot: number;
+  scale: number;
   color: string;
 }
 
@@ -56,8 +62,18 @@ export interface Sticker {
   rot: number;
 }
 
+export interface Layout {
+  w: number;
+  h: number;
+  /** Size unit: 1 on the poster, larger on bigger canvases. */
+  u: number;
+  tiles: Tile[];
+  stickers: Sticker[];
+  title: { x: number; y: number; w: number; h: number; rot: number };
+}
+
 export const categoryOf = (item: VisionItem): CategoryId => item.category ?? "random";
-export const quoteSize = (t: Tile) => Math.max(34, Math.min(72, Math.min(t.w, t.h) / 4.5));
+const quoteSize = (t: Tile, u: number) => Math.max(34 * u, Math.min(72 * u, Math.min(t.w, t.h) / 4.5));
 
 /** Small seeded random generator, so a layout can be repeated exactly. */
 function seeded(seed: number) {
@@ -71,16 +87,21 @@ function seeded(seed: number) {
 }
 
 /**
- * Fill the whole poster: keep splitting the biggest rectangle along its longer side until
- * there's one per item, then give each item a rectangle, a slight tilt and a few stickers.
+ * Fill the whole canvas: keep splitting the biggest rectangle along its longer side until
+ * there's one per item. Then make it messy: each item gets a nudge, a tilt and a slightly
+ * different size, and a few stickers go on top.
  */
-export function arrange(items: VisionItem[], seed: number): { tiles: Tile[]; stickers: Sticker[] } {
+export function arrange(items: VisionItem[], seed: number, format: FormatId = "poster"): Layout {
+  const { w: W, h: H } = FORMATS[format];
+  const u = Math.sqrt((W * H) / (1600 * 2000));
   const rand = seeded(seed);
-  const rects = [{ x: 0, y: 0, w: BOARD_W, h: BOARD_H }];
+  const pick = <T,>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
+
+  const rects: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: W, h: H }];
   while (rects.length < items.length) {
     rects.sort((a, b) => b.w * b.h - a.w * a.h);
     const r = rects.shift()!;
-    const f = 0.38 + rand() * 0.24;
+    const f = 0.36 + rand() * 0.28;
     if (r.w >= r.h) rects.push({ ...r, w: r.w * f }, { ...r, x: r.x + r.w * f, w: r.w * (1 - f) });
     else rects.push({ ...r, h: r.h * f }, { ...r, y: r.y + r.h * f, h: r.h * (1 - f) });
   }
@@ -89,24 +110,44 @@ export function arrange(items: VisionItem[], seed: number): { tiles: Tile[]; sti
     const j = Math.floor(rand() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const tiles = order.map((item, i) => ({
-    item,
-    ...rects[i],
-    rot: (rand() - 0.5) * 6,
-    color: NOTE_COLORS[Math.floor(rand() * NOTE_COLORS.length)],
-  }));
-  const stickers = Array.from({ length: 7 }, () => ({
-    emoji: STICKERS[Math.floor(rand() * STICKERS.length)],
-    x: 60 + rand() * (BOARD_W - 120),
-    y: 60 + rand() * (BOARD_H - 120),
-    size: 56 + rand() * 36,
-    rot: (rand() - 0.5) * 40,
-  }));
-  return { tiles, stickers };
+
+  const tiles: Tile[] = order.map((item, i) => {
+    const r = rects[i];
+    return {
+      item,
+      x: r.x + (rand() - 0.5) * r.w * 0.08,
+      y: r.y + (rand() - 0.5) * r.h * 0.08,
+      w: r.w,
+      h: r.h,
+      rot: (rand() - 0.5) * 14,
+      scale: 1.06 + rand() * 0.1,
+      color: pick(NOTE_COLORS),
+    };
+  });
+
+  // The title sits in the middle; on a phone a little lower, clear of the lock-screen clock.
+  const title = { w: 840 * u, h: 320 * u, x: W / 2, y: format === "phone" ? H * 0.6 : H / 2, rot: -2 };
+
+  // Stickers stay off the title and the quotes, so the words stay readable.
+  const quotes = tiles.filter((t) => t.item.kind === "slogan");
+  const blocked = (x: number, y: number) =>
+    (Math.abs(x - title.x) < title.w / 2 + 60 * u && Math.abs(y - title.y) < title.h / 2 + 60 * u) ||
+    quotes.some((t) => x > t.x - 50 * u && x < t.x + t.w + 50 * u && y > t.y - 50 * u && y < t.y + t.h + 50 * u);
+  const stickers: Sticker[] = [];
+  for (let i = 0; i < 7; i++) {
+    for (let tries = 0; tries < 12; tries++) {
+      const x = 60 * u + rand() * (W - 120 * u);
+      const y = 60 * u + rand() * (H - 120 * u);
+      if (blocked(x, y)) continue;
+      stickers.push({ emoji: pick(STICKERS), x, y, size: (56 + rand() * 36) * u, rot: (rand() - 0.5) * 40 });
+      break;
+    }
+  }
+
+  return { w: W, h: H, u, tiles, stickers, title };
 }
 
-
-/* ── Download: redraw the same layout onto a canvas ───────────────────────── */
+/* ── Drawing ─────────────────────────────────────────────────────────────── */
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -139,20 +180,23 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
 function tape(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, deg: number) {
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
-  ctx.rotate((deg * Math.PI) / 180);
+  ctx.rotate(rad(deg));
   ctx.fillStyle = TAPE;
   ctx.fillRect(-w / 2, -h / 2, w, h);
   ctx.restore();
 }
 
-/** Draw the collage onto a canvas at full poster size. */
-export async function drawBoard(tiles: Tile[], stickers: Sticker[], urls: Record<string, string>): Promise<HTMLCanvasElement> {
+/** Draw the collage onto a canvas at full size. */
+export async function drawBoard(layout: Layout, urls: Record<string, string>): Promise<HTMLCanvasElement> {
+  const { w: W, h: H, u, tiles, stickers, title } = layout;
   const canvas = document.createElement("canvas");
-  canvas.width = BOARD_W;
-  canvas.height = BOARD_H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no canvas");
 
@@ -163,35 +207,42 @@ export async function drawBoard(tiles: Tile[], stickers: Sticker[], urls: Record
   );
 
   ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+  ctx.fillRect(0, 0, W, H);
 
-  tiles.forEach((t, i) => {
+  // Photos first, then quotes on top so nothing hides the words.
+  const order = tiles.map((t, i) => ({ t, i })).sort((a, b) => Number(a.t.item.kind === "slogan") - Number(b.t.item.kind === "slogan"));
+  order.forEach(({ t, i }) => {
     ctx.save();
     ctx.translate(t.x + t.w / 2, t.y + t.h / 2);
-    ctx.rotate((t.rot * Math.PI) / 180);
-    ctx.scale(TILE_SCALE, TILE_SCALE);
+    ctx.rotate(rad(t.rot));
+    ctx.scale(t.scale, t.scale);
     const left = -t.w / 2;
     const top = -t.h / 2;
     ctx.shadowColor = SHADOW;
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
+    ctx.shadowBlur = 24 * u;
+    ctx.shadowOffsetY = 8 * u;
     if (t.item.kind === "slogan") {
       ctx.fillStyle = t.color;
       ctx.fillRect(left, top, t.w, t.h);
       ctx.shadowColor = "transparent";
-      const size = quoteSize(t);
+      const size = quoteSize(t, u);
       ctx.fillStyle = INK;
       ctx.font = `700 ${size}px ${hand}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const lines = wrapLines(ctx, t.item.text, t.w - 64);
+      const lines = wrapLines(ctx, t.item.text, t.w - 64 * u);
       lines.forEach((line, n) => ctx.fillText(line, 0, (n - (lines.length - 1) / 2) * size * 1.05));
     } else {
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(left, top, t.w, t.h);
       ctx.shadowColor = "transparent";
+      const b = BORDER * u;
       const img = images[i];
-      if (img) drawCover(ctx, img, left + BORDER, top + BORDER, t.w - BORDER * 2, t.h - BORDER * 2);
+      if (img) drawCover(ctx, img, left + b, top + b, t.w - b * 2, t.h - b * 2);
+      else {
+        ctx.fillStyle = "#EFE9F5";
+        ctx.fillRect(left + b, top + b, t.w - b * 2, t.h - b * 2);
+      }
     }
     ctx.restore();
   });
@@ -201,35 +252,35 @@ export async function drawBoard(tiles: Tile[], stickers: Sticker[], urls: Record
   for (const s of stickers) {
     ctx.save();
     ctx.translate(s.x, s.y);
-    ctx.rotate((s.rot * Math.PI) / 180);
+    ctx.rotate(rad(s.rot));
     ctx.shadowColor = SHADOW;
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 4;
+    ctx.shadowBlur = 8 * u;
+    ctx.shadowOffsetY = 4 * u;
     ctx.font = `${s.size}px ${EMOJI_FONT}`;
     ctx.fillText(s.emoji, 0, 0);
     ctx.restore();
   }
 
-  // title card
+  // Title card
   ctx.save();
-  ctx.translate(BOARD_W / 2, BOARD_H / 2);
-  ctx.rotate((TITLE.rot * Math.PI) / 180);
+  ctx.translate(title.x, title.y);
+  ctx.rotate(rad(title.rot));
   ctx.shadowColor = SHADOW;
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 16;
+  ctx.shadowBlur = 40 * u;
+  ctx.shadowOffsetY = 16 * u;
   ctx.fillStyle = PAPER;
-  ctx.fillRect(-TITLE.w / 2, -TITLE.h / 2, TITLE.w, TITLE.h);
+  ctx.fillRect(-title.w / 2, -title.h / 2, title.w, title.h);
   ctx.shadowColor = "transparent";
-  tape(ctx, -TITLE.w / 2 + 40, -TITLE.h / 2 - 16, 128, 36, -6);
-  tape(ctx, TITLE.w / 2 - 168, -TITLE.h / 2 - 16, 128, 36, 6);
+  tape(ctx, -title.w / 2 + 40 * u, -title.h / 2 - 16 * u, 128 * u, 36 * u, -6);
+  tape(ctx, title.w / 2 - 168 * u, -title.h / 2 - 16 * u, 128 * u, 36 * u, 6);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = INK;
-  ctx.font = `700 104px ${hand}`;
-  ctx.fillText("Vision Board", 0, -58);
+  ctx.font = `700 ${104 * u}px ${hand}`;
+  ctx.fillText("Vision Board", 0, -58 * u);
   ctx.fillStyle = ACCENT;
-  ctx.font = `700 120px ${hand}`;
-  ctx.fillText("2027", 0, 66);
+  ctx.font = `700 ${120 * u}px ${hand}`;
+  ctx.fillText("2027", 0, 66 * u);
   ctx.restore();
 
   return canvas;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronsLeft, Download, GraduationCap, Keyboard, LogOut, Menu, Search, Settings } from "lucide-react";
+import { ChevronDown, ChevronsLeft, Download, GraduationCap, Keyboard, LogOut, Menu, Settings } from "lucide-react";
 import { NAV } from "@/components/nav";
 import { useStore } from "@/lib/store";
 import { APP_NAME } from "@/lib/constants";
@@ -125,10 +125,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="px-2 pt-1">
-        <button onClick={() => setPalette(true)} className="mb-1 flex w-full items-center gap-2 rounded-xl bg-card/70 px-3 py-1.5 text-muted shadow-[inset_0_0_0_1px_var(--line)] hover:bg-hover">
-          <Search className="h-4 w-4" /> <span className="flex-1 text-left">Search</span>
-          <kbd className="text-[11px] text-faint">⌘K</kbd>
-        </button>
         {NAV.map((n) => {
           const active = pathname === n.href;
           return (

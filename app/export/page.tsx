@@ -68,8 +68,7 @@ async function loadEverything(): Promise<Profile> {
     try {
       seed = Number(localStorage.getItem("vision-seed")) || 2027;
     } catch {}
-    const { tiles, stickers } = arrange(visionItems, seed);
-    board = await drawBoard(tiles, stickers, urls)
+    board = await drawBoard(arrange(visionItems, seed), urls)
       .then((c) => c.toDataURL("image/jpeg", 0.9))
       .catch(() => null);
   }
