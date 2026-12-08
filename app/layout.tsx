@@ -11,7 +11,7 @@ const caveat = Caveat({ subsets: ["latin"], weight: ["600", "700"], variable: "-
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: "One year. Ten goals. Every week counts.",
+  description: "Decide what 2027 is for. Then live up to it.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },

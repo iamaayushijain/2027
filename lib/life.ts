@@ -54,6 +54,8 @@ export type AreaKey = (typeof AREAS)[number]["key"];
 
 /** Background tones for the three groups of the wheel: self, work, love. */
 export const GROUP_TONES = ["bg-mint/60", "bg-sky/70", "bg-blush/60"] as const;
+/** Names for the three groups, used in the wheel chart legend. */
+export const GROUP_LABELS = ["Self", "Work", "Love"] as const;
 export const GROUP_HEX = ["#E4F6EA", "#E3EEFF", "#FFE6F0"] as const;
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

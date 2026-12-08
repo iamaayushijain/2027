@@ -23,6 +23,10 @@
   --butter: 255 241 194;
   --blush: 255 219 234;
   --lilac: 233 224 255;
+  /* Wheel of life chart: self, work, love (validated for colour-blind separation) */
+  --wheel-0: #3faf78;
+  --wheel-1: #4f7fe6;
+  --wheel-2: #e0577f;
   color-scheme: light;
 }
 
@@ -45,6 +49,9 @@
   --butter: 70 60 34;
   --blush: 72 40 58;
   --lilac: 54 44 86;
+  --wheel-0: #35a46f;
+  --wheel-1: #5a88ee;
+  --wheel-2: #e0577f;
   color-scheme: dark;
 }
 

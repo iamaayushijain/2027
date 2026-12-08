@@ -1,147 +1,98 @@
 import { SignInButton } from "@/components/sign-in-button";
-import { Countdown } from "@/components/countdown";
+import { BigCountdown, JournalDemo, QuestionStrip, RitualsDemo, RotatingDream, VisionDemo, WheelDemo } from "@/components/landing";
 import { APP_NAME, YEAR } from "@/lib/constants";
 
-const TRUTHS = [
-  {
-    icon: "🌱",
-    tone: "bg-mint",
-    title: "You're not starting from zero.",
-    body: "You're starting from everything this year taught you, the wins and the hard parts. That's a head start.",
-  },
-  {
-    icon: "🧭",
-    tone: "bg-sky",
-    title: "A clear year beats a busy one.",
-    body: "Most years drift because nobody asks what we really want. Answer that once, honestly, and the rest gets lighter.",
-  },
-  {
-    icon: "🫶",
-    tone: "bg-blush",
-    title: "Gentle beats perfect.",
-    body: "No streak-shaming or guilt. Show up most days, be kind to yourself on the rest, and keep going.",
-  },
+/* Three folds: a playable tour of the whole app, the five questions, and the countdown. */
+
+const MARQUEE = [
+  "✈️ see Tokyo",
+  "🏃 run a half marathon",
+  "💰 save ₹1 lakh",
+  "🎸 learn the guitar",
+  "📞 call mum every Sunday",
+  "🧘 meditate three times a week",
+  "🎨 finish the painting",
+  "🌱 grow my own herbs",
+  "💼 land the internship",
+  "📚 read 24 books",
+  "💞 plan date nights",
+  "🏡 make home feel calm",
 ];
 
-const JOURNEY = [
-  { n: 1, icon: "🌟", tone: "bg-lilac", title: "Dream", body: "Five honest questions about what you really want, and why." },
-  { n: 2, icon: "🎡", tone: "bg-peach", title: "Plan", body: "One goal for each of the nine parts of your life: body, mind, soul, work, money, love and more." },
-  { n: 3, icon: "🌈", tone: "bg-butter", title: "See it", body: "A vision board collage of the year you're about to have, ready to download and keep." },
-  { n: 4, icon: "☀️", tone: "bg-mint", title: "Live it", body: "Small daily rituals, a weekly check-in on your wheel, and a minute to reflect each night." },
+const EXTRAS = [
+  { text: "📄 Download it all as one PDF", tone: "bg-peach" },
+  { text: "🧭 Learning mode explains every screen", tone: "bg-sky" },
+  { text: "🗓️ A wheel for every month of the year", tone: "bg-mint" },
+  { text: "🔒 Private to you, always", tone: "bg-lilac" },
 ];
 
 export default function Landing() {
   return (
     <main className="overflow-x-hidden">
-      {/* Hero */}
-      <section className="mx-auto flex min-h-[92vh] w-full max-w-[920px] flex-col justify-center px-6 py-16 md:px-12">
-        <div className="flex gap-3" aria-hidden>
-          {[
-            ["🌷", "bg-peach", ""],
-            ["🌱", "bg-mint", "[animation-delay:0.6s]"],
-            ["✨", "bg-lilac", "[animation-delay:1.2s]"],
-            ["🌈", "bg-sky", "[animation-delay:1.8s]"],
-          ].map(([e, tone, delay]) => (
-            <span key={e} className={`inline-flex h-14 w-14 animate-float items-center justify-center rounded-3xl text-3xl shadow-soft md:h-16 md:w-16 md:text-4xl ${tone} ${delay}`}>
-              {e}
-            </span>
-          ))}
+      {/* Fold 1: the whole app, playable */}
+      <section className="mx-auto flex min-h-screen max-w-[1320px] flex-col px-4 pb-6 pt-5 md:px-8">
+        <div className="pt-10 md:pt-16">
+          <h1 className="text-[40px] font-black leading-[1.05] tracking-tight md:text-[60px]">
+            Make <span className="text-accent">{YEAR}</span> the year you
+            <br />
+            <RotatingDream />
+          </h1>
+          <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
+            Decide what you want, score your life every week, pin your dreams to a vision board, keep your daily rituals and journal every night. Everything you need to make {YEAR} great, in one cosy place. Try it all below 
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <SignInButton />
+            <p className="text-xs font-semibold text-faint">Sign in with Google · set up in about ten minutes</p>
+          </div>
         </div>
-        <div className="mt-8">
-          <Countdown />
-        </div>
-        <h1 className="mt-5 text-[46px] font-black leading-[1.02] tracking-tight md:text-[76px]">
-          Make <span className="text-accent">{YEAR}</span> the <span className="whitespace-nowrap font-hand text-[1.25em] font-bold text-accent">greatest year</span> of your life.
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted md:text-xl">
-          Not by trying harder, but by knowing what you want, why you want it, and taking one small step every day. {APP_NAME} is a calm, cosy home for that.
-        </p>
-        <div className="mt-9">
-          <SignInButton />
-        </div>
-        <p className="mt-4 text-sm text-faint">Takes a few minutes to set up · private to you 🔒</p>
-      </section>
 
-      {/* Hope */}
-      <section className="mx-auto max-w-[920px] px-6 py-16 md:px-12">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-accent">Why this year can be different</p>
-        <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight md:text-[40px]">Next year doesn&apos;t have to look like the last one.</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {TRUTHS.map((t) => (
-            <div key={t.title} className={`rounded-3xl p-6 ${t.tone}`}>
-              <div className="text-3xl">{t.icon}</div>
-              <p className="mt-3 text-lg font-extrabold leading-snug">{t.title}</p>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.body}</p>
-            </div>
-          ))}
+        <div className="mt-5 grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1.35fr_1fr_1fr]">
+          <WheelDemo />
+          <VisionDemo />
+          <RitualsDemo />
+          <JournalDemo />
         </div>
-      </section>
 
-      {/* Compounding */}
-      <section className="mx-auto max-w-[920px] px-6 py-12 md:px-12">
-        <div className="rounded-[32px] bg-card p-8 shadow-soft md:p-12">
-          <div className="grid items-center gap-8 md:grid-cols-[auto_1fr]">
-            <div>
-              <p className="text-[84px] font-black leading-none tracking-tight text-accent md:text-[112px]">37×</p>
-              <p className="mt-1 font-hand text-2xl text-muted">1.01³⁶⁵ ≈ 37.8</p>
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold leading-snug">Get 1% better each day, and by the end of the year you&apos;re about 37 times better off.</p>
-              <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                Great years aren&apos;t made of a few giant leaps. They come from small, kind, repeated steps: a glass of water, ten pages, one honest conversation. {APP_NAME} helps you take them, day after day.
-              </p>
-            </div>
+        <div className="relative mt-5 overflow-hidden rounded-full bg-card/70 py-2.5 shadow-soft" aria-hidden>
+          <div className="flex w-max animate-marquee gap-8 whitespace-nowrap text-sm font-bold text-muted motion-reduce:animate-none">
+            {[...MARQUEE, ...MARQUEE].map((m, i) => (
+              <span key={i}>{m}</span>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Journey */}
-      <section className="mx-auto max-w-[920px] px-6 py-16 md:px-12">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-accent">How you&apos;ll get there</p>
-        <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight md:text-[40px]">From a wish to a way of living.</h2>
-        <ol className="mt-8 grid gap-4 sm:grid-cols-2">
-          {JOURNEY.map((s) => (
-            <li key={s.n} className="flex gap-4 rounded-3xl bg-card p-5 shadow-soft">
-              <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl ${s.tone}`}>{s.icon}</span>
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-faint">Step {s.n}</p>
-                <p className="text-lg font-extrabold">{s.title}</p>
-                <p className="mt-1 text-[15px] leading-relaxed text-muted">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Letter from the future */}
-      <section className="mx-auto max-w-[720px] px-6 py-16 md:px-12">
-        <div className="-rotate-1 rounded-3xl bg-butter p-8 shadow-pop md:p-10">
-          <p className="font-hand text-[26px] leading-snug md:text-[30px]">
-            Dear me,
-            <br />
-            <br />
-            It&apos;s the 31st of December {YEAR}. I&apos;m writing to say thank you, for deciding, back when the year was still blank, that this one would be different. For the small things you kept doing even on the hard days. We did it. This was the best year yet.
-            <br />
-            <br />
-            Love, future you 💛
-          </p>
+      {/* Fold 2: the five questions */}
+      <section className="mx-auto flex min-h-[80vh] max-w-[1320px] flex-col justify-center px-6 py-20 md:px-8">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-accent">It starts with five honest questions</p>
+        <h2 className="mt-2 max-w-3xl text-[32px] font-black leading-tight tracking-tight md:text-[46px]">Find out what you actually want, before you plan a single thing.</h2>
+        <div className="mt-10">
+          <QuestionStrip />
         </div>
+        {/* <div className="mt-8 flex flex-wrap gap-2">
+          {EXTRAS.map((x) => (
+            <span key={x.text} className={`rounded-full px-4 py-2 text-sm font-bold ${x.tone}`}>
+              {x.text}
+            </span>
+          ))}
+        </div> */}
       </section>
 
-      {/* Final call */}
-      <section className="mx-auto flex max-w-[920px] flex-col items-center px-6 pb-24 pt-10 text-center md:px-12">
-        <div className="text-5xl">🌅</div>
-        <h2 className="mt-4 text-[34px] font-black leading-tight tracking-tight md:text-[48px]">
-          Your greatest year starts
-          <br className="hidden sm:block" /> with a single page.
+      {/* Fold 3: countdown and sign in */}
+      <section className="mx-auto flex min-h-[80vh] max-w-[1000px] flex-col items-center justify-center px-6 py-20 text-center">
+        <BigCountdown />
+        <h2 className="mt-6 text-[34px] font-black leading-tight tracking-tight md:text-[52px]">
+          Make {YEAR} great. <span className="font-hand text-[1.15em] text-accent">Start tonight.</span>
         </h2>
-        <p className="mt-3 max-w-md text-muted">Write it today, while {YEAR} is still a blank page full of possibility.</p>
+        <p className="mt-3 max-w-lg text-lg text-muted">Five questions, nine goals, one vision board and a handful of daily rituals. Your best year is closer than it looks.</p>
         <div className="mt-8">
           <SignInButton />
         </div>
       </section>
 
-      <footer className="px-6 pb-8 text-center text-xs text-faint">Your goals are private to you. 🔒</footer>
+      <footer className="px-6 pb-8 text-center text-xs text-faint">
+        {APP_NAME} · Your goals are private to you. 🔒
+      </footer>
     </main>
   );
 }

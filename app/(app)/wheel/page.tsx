@@ -9,6 +9,7 @@ import { YEAR } from "@/lib/constants";
 import { Page } from "@/components/shell";
 import { PageGuide } from "@/components/ui/help";
 import { AutoText } from "@/components/auto-text";
+import { WheelChart } from "@/components/wheel-chart";
 import { cn, IconButton, Skeleton } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 
@@ -20,6 +21,7 @@ export default function WheelPage() {
   const thisWeek = inYear ? weekOfMonth(Number(store.today.slice(8, 10))) : null;
   const [month, setMonth] = useState(thisMonth);
   const [data, setData] = useState<{ goals: WheelGoal[]; entries: WheelEntry[] } | null>(null);
+  const [view, setView] = useState<"average" | WeekKey>("average");
 
   useEffect(() => {
     loadWheel()
@@ -128,6 +130,44 @@ export default function WheelPage() {
         </div>
       )}
       <p className="mt-3 text-xs text-faint">Scores are out of 10: how satisfied you are with that part of life that week. Days 29–31 count towards week 4.</p>
+
+      {data != null && (
+        <section className="mt-8 rounded-3xl bg-card p-5 shadow-soft md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-extrabold">Your wheel in {MONTHS[month - 1]}</h2>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Which scores to show">
+              {(["average", ...WEEKS] as const).map((v, i) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  aria-pressed={view === v}
+                  className={cn("rounded-full px-3 py-1 text-sm font-semibold transition-colors", view === v ? "bg-accent text-white dark:text-[#1C1724]" : "bg-hover text-muted hover:bg-pressed")}
+                >
+                  {v === "average" ? "Month average" : `Week ${i}`}
+                </button>
+              ))}
+            </div>
+          </div>
+          {(() => {
+            const scores = Object.fromEntries(
+              AREAS.map((a) => {
+                const e = entryFor(a.key);
+                if (view !== "average") return [a.key, e[view]];
+                const n = WEEKS.map((w) => e[w]).filter((x): x is number => x != null);
+                return [a.key, n.length ? Math.round((n.reduce((s, x) => s + x, 0) / n.length) * 10) / 10 : null];
+              })
+            ) as Record<AreaKey, number | null>;
+            const notes = Object.fromEntries(AREAS.map((a) => [a.key, carriedForward(data.entries, data.goals, month, a.key).goal])) as Record<AreaKey, string>;
+            const empty = AREAS.every((a) => scores[a.key] == null);
+            return (
+              <>
+                <WheelChart scores={scores} notes={notes} className="mx-auto mt-4 max-w-[520px]" />
+                {empty && <p className="mt-2 text-center text-sm text-muted">Fill in some scores above and your wheel takes shape here.</p>}
+              </>
+            );
+          })()}
+        </section>
+      )}
     </Page>
   );
 }
