@@ -9,7 +9,7 @@ A calm, cosy life plan for one person and one year. Write down what you want fro
 ## 1. Create the Supabase project
 
 1. Go to <https://supabase.com> → **New project**. Pick any name and region, and set a database password.
-2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql`, `0003_learning_mode.sql`, `0004_two_week_milestones.sql`, `0005_pictures_and_vision_board.sql`, `0006_vision_categories.sql`, `0007_life_plan.sql` and `0008_new_questions.sql`, in that order.
+2. When it's ready, open **SQL Editor → New query**. Paste the whole of `supabase/migrations/0001_init.sql` and click **Run**, then do the same with `0002_harden_rls.sql`, `0003_learning_mode.sql`, `0004_two_week_milestones.sql`, `0005_pictures_and_vision_board.sql`, `0006_vision_categories.sql`, `0007_life_plan.sql`, `0008_new_questions.sql`, `0009_wheel_baseline.sql` and `0010_letter_to_self.sql`, in that order.
    This creates every table, the private picture storage, and the Row Level Security rules (each user sees only their own rows).
 3. Open **Project Settings → API** and copy:
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
@@ -77,9 +77,9 @@ Other commands: `npm run build`, `npm run typecheck` and `npm test` (unit tests 
 **Renaming the app:** change `APP_NAME` in `lib/constants.ts`, plus `name` and `short_name` in `public/manifest.webmanifest`.
 
 ### Onboarding
-1. **What do I want?** Five reflective questions, one per screen with its own illustration, each answered in free text.
-2. **What can I do?** One 2027 goal for each area of the wheel of life: Body, Mind, Soul, Mission, Money, Growth, Family, Friends, Romance.
-3. **Non-negotiables:** daily rituals.
+1. **Wheel of life:** score how each area feels today (Body, Mind, Soul, Mission, Money, Growth, Family, Friends, Romance), saved as the "before" picture.
+2. **A letter to future me:** what you desperately want by the end of 2027, who you want to become, and why. It lives at the top of **What I want** afterwards.
+3. **Daily steps:** the daily rituals that turn the letter into real life. Then on to the wheel, where goals for each area are set.
 
 Every step can be skipped; everything saves as you type and can be filled in later.
 

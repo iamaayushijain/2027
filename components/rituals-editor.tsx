@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { DayType } from "@/lib/types";
@@ -8,9 +8,17 @@ import { cn } from "@/components/ui/primitives";
 
 const DAY_LABEL: Record<DayType, string> = { weekday: "Weekdays", weekend: "Weekends", both: "Every day" };
 
-export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) {
+export function RitualsEditor({ suggestions = [], onAdded }: { suggestions?: string[]; onAdded?: () => void }) {
   const store = useStore();
   const tasks = store.tasks.filter((t) => t.is_active);
+  // Rituals that existed when the editor opened don't animate; new ones fly in.
+  const initial = useRef<Set<string> | null>(null);
+  if (!initial.current && !store.loading) initial.current = new Set(store.tasks.map((t) => t.id));
+  const isNew = (id: string) => !!initial.current && !initial.current.has(id);
+  const add = async (title: string, day_type: DayType) => {
+    onAdded?.();
+    await store.addTask({ title, day_type });
+  };
 
   const Section = ({ type }: { type: "weekday" | "weekend" }) => {
     const list = tasks.filter((t) => t.day_type === type || t.day_type === "both");
@@ -20,7 +28,7 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
         {list.length === 0 && <p className="py-1 text-sm italic text-faint">No rituals for {type === "weekday" ? "weekdays" : "weekends"} yet — add one</p>}
         <div className="space-y-0.5">
           {list.map((t) => (
-            <div key={t.id + type} className="group flex items-center gap-2 rounded py-0.5">
+            <div key={t.id + type} className={cn("group flex items-center gap-2 rounded py-0.5", isNew(t.id) && "animate-fly-in")}>
               <span className="h-4 w-4 shrink-0 rounded-full shadow-[inset_0_0_0_2px_rgb(var(--accent)/0.4)]" aria-hidden />
               <input
                 defaultValue={t.title}
@@ -49,7 +57,7 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
             </div>
           ))}
         </div>
-        <AddRow type={type} />
+        <AddRow type={type} add={add} />
       </div>
     );
   };
@@ -65,7 +73,7 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
             {suggestions
               .filter((s) => !tasks.some((t) => t.title.toLowerCase() === s.toLowerCase()))
               .map((s) => (
-                <button key={s} onClick={() => store.addTask({ title: s, day_type: "weekday" })} className={cn("rounded-full bg-hover px-3 py-1 text-left text-sm font-semibold text-muted hover:bg-pressed")}>
+                <button key={s} onClick={() => add(s, "weekday")} className={cn("rounded-full bg-hover px-3 py-1 text-left text-sm font-semibold text-muted hover:bg-pressed")}>
                   + {s}
                 </button>
               ))}
@@ -76,12 +84,11 @@ export function RitualsEditor({ suggestions = [] }: { suggestions?: string[] }) 
   );
 }
 
-function AddRow({ type }: { type: "weekday" | "weekend" }) {
-    const store = useStore();
+function AddRow({ type, add }: { type: "weekday" | "weekend"; add: (title: string, day_type: DayType) => Promise<void> }) {
     const [v, setV] = useState("");
     const submit = async () => {
       if (!v.trim()) return;
-      await store.addTask({ title: v.trim(), day_type: type });
+      await add(v.trim(), type);
       setV("");
     };
     return (

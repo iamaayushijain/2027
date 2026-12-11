@@ -31,6 +31,17 @@ export async function saveAnswer(question: QuestionKey, fields: Partial<Pick<Lif
   check(await createClient().from("life_answers").upsert({ user_id, question, ...fields, updated_at: new Date().toISOString() }, { onConflict: "user_id,question" }));
 }
 
+/** The letter to your future self, written during onboarding (a life_answers row, migration 0010). */
+export async function loadLetter(): Promise<string> {
+  const rows = check<{ answer: string }[]>(await createClient().from("life_answers").select("answer").eq("question", "letter")) ?? [];
+  return rows[0]?.answer ?? "";
+}
+
+export async function saveLetter(answer: string) {
+  const user_id = await userId();
+  check(await createClient().from("life_answers").upsert({ user_id, question: "letter", answer, updated_at: new Date().toISOString() }, { onConflict: "user_id,question" }));
+}
+
 export async function loadWheel(): Promise<{ goals: WheelGoal[]; entries: WheelEntry[] }> {
   const supabase = createClient();
   const [goals, entries] = await Promise.all([

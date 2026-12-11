@@ -9,6 +9,8 @@ export interface Profile {
   onboarding_step: number;
   learning_mode?: boolean;
   serif: boolean;
+  /** Satisfaction per wheel area (1–10) as scored during onboarding; migration 0009. */
+  wheel_baseline?: Record<string, number> | null;
   created_at: string;
 }
 

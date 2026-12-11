@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { QUESTIONS, type LifeAnswer, type QuestionKey } from "@/lib/life";
-import { loadAnswers, saveAnswer } from "@/lib/life-data";
+import { loadAnswers, loadLetter, saveAnswer, saveLetter } from "@/lib/life-data";
 import { removePictures, uploadPicture, useSignedUrls } from "@/lib/pictures";
 import { Page } from "@/components/shell";
 import { PageGuide } from "@/components/ui/help";
@@ -17,11 +17,15 @@ const MAX_PICTURES = 6;
 export default function DreamsPage() {
   const toast = useToast();
   const [answers, setAnswers] = useState<LifeAnswer[] | null>(null);
+  const [letter, setLetter] = useState<string | null>(null);
 
   useEffect(() => {
     loadAnswers()
       .then(setAnswers)
       .catch((e: Error) => toast.error(`Couldn't load your answers: ${e.message}`));
+    loadLetter()
+      .then(setLetter)
+      .catch(() => setLetter(""));
   }, [toast]);
 
   const urls = useSignedUrls((answers ?? []).flatMap((a) => a.image_paths));
@@ -48,13 +52,40 @@ export default function DreamsPage() {
       <p className="-mt-1 text-muted">What you really want from 2027, in your own words — and pictures.</p>
 
       <PageGuide>
-        <p>These are your answers from onboarding. Fill in any you skipped, rewrite them whenever they change, and add pictures that capture each one. Everything saves as you type.</p>
+        <p>Your letter to future you, written during onboarding, plus a few questions to dig deeper. Reread the letter whenever you need your why, rewrite anything whenever it changes, and add pictures. Everything saves as you type.</p>
       </PageGuide>
+
+      {letter == null ? (
+        <Skeleton className="mt-6 h-48 w-full rounded-3xl" />
+      ) : (
+        <section className="mt-6 rounded-3xl bg-card p-6 shadow-soft" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 35px, var(--line) 35px 36px)", backgroundPosition: "0 70px" }}>
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <span className="text-2xl">💌</span> A letter to future me
+          </h2>
+          <p className="mt-1 text-sm text-muted">What you desperately want by the end of 2027, who you want to become, and why.</p>
+          <div className="mt-3">
+            <AutoText
+              value={letter}
+              minRows={6}
+              placeholder={"Dear me,\n\nBy the end of 2027, I…"}
+              label="A letter to future me"
+              className="font-hand text-[24px] leading-[36px]"
+              onSave={(t) =>
+                saveLetter(t)
+                  .then(() => setLetter(t))
+                  .catch((e: Error) => toast.error(`Couldn't save: ${e.message}`))
+              }
+            />
+          </div>
+        </section>
+      )}
+
+      <h2 className="mt-10 text-sm font-extrabold uppercase tracking-wider text-faint">Dig deeper</h2>
 
       {answers == null ? (
         <Skeleton className="mt-6 h-96 w-full rounded-3xl" />
       ) : (
-        <div className="mt-6 space-y-3">
+        <div className="mt-3 space-y-3">
           {QUESTIONS.map((q) => {
             const a = answers.find((x) => x.question === q.key) ?? { question: q.key, answer: "", image_paths: [] };
             return (
