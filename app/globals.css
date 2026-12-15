@@ -136,3 +136,40 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Privacy policy and terms pages */
+.legal h1 {
+  font-size: 36px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.legal h2 {
+  margin-top: 2.25rem;
+  font-size: 20px;
+  font-weight: 800;
+}
+.legal p,
+.legal li {
+  margin-top: 0.75rem;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: rgb(var(--muted));
+}
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.legal li {
+  margin-top: 0.4rem;
+}
+.legal strong {
+  color: rgb(var(--fg));
+}
+.legal a {
+  color: rgb(var(--accent));
+  font-weight: 600;
+}
+.legal a:hover {
+  text-decoration: underline;
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SignInButton } from "@/components/sign-in-button";
 import { BigCountdown, JournalDemo, QuestionStrip, RitualsDemo, RotatingDream, VisionDemo, WheelDemo } from "@/components/landing";
 import { APP_NAME, YEAR } from "@/lib/constants";
@@ -91,7 +92,15 @@ export default function Landing() {
       </section>
 
       <footer className="px-6 pb-8 text-center text-xs text-faint">
-        {APP_NAME} · Your goals are private to you. 🔒
+        <p>{APP_NAME} · Your goals are private to you. 🔒</p>
+        <p className="mt-2 space-x-4">
+          <Link href="/privacy" className="hover:text-muted hover:underline">
+            Privacy policy
+          </Link>
+          <Link href="/terms" className="hover:text-muted hover:underline">
+            Terms of service
+          </Link>
+        </p>
       </footer>
     </main>
   );
