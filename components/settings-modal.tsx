@@ -160,7 +160,7 @@ function DataSettings() {
   const deleteAccount = async () => {
     setBusy(true);
     const supabase = createClient();
-    // Pictures live in storage, which deleting the account row doesn't reach.
+    // Pictures live on this device (and older ones in storage), which deleting the account row doesn't reach.
     if (store.profile) await removeAllMyPictures(store.profile.id).catch(() => {});
     const { error } = await supabase.rpc("delete_my_account");
     if (error) {

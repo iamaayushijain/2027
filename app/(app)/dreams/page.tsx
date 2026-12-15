@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { QUESTIONS, type LifeAnswer, type QuestionKey } from "@/lib/life";
 import { loadAnswers, loadLetter, saveAnswer, saveLetter } from "@/lib/life-data";
-import { removePictures, uploadPicture, useSignedUrls } from "@/lib/pictures";
+import { removePictures, savePicture, usePictureUrls } from "@/lib/pictures";
+import { DevicePicturesNote, MissingPicture } from "@/components/device-pictures";
 import { Page } from "@/components/shell";
 import { PageGuide } from "@/components/ui/help";
 import { AutoText } from "@/components/auto-text";
@@ -28,7 +29,7 @@ export default function DreamsPage() {
       .catch(() => setLetter(""));
   }, [toast]);
 
-  const urls = useSignedUrls((answers ?? []).flatMap((a) => a.image_paths));
+  const { urls, missing } = usePictureUrls((answers ?? []).flatMap((a) => a.image_paths));
   const answered = (answers ?? []).filter((a) => a.answer.trim()).length;
 
   const patch = (question: QuestionKey, fields: Partial<LifeAnswer>) =>
@@ -81,6 +82,7 @@ export default function DreamsPage() {
       )}
 
       <h2 className="mt-10 text-sm font-extrabold uppercase tracking-wider text-faint">Dig deeper</h2>
+      <DevicePicturesNote missing={missing.size} what="this page" />
 
       {answers == null ? (
         <Skeleton className="mt-6 h-96 w-full rounded-3xl" />
@@ -105,6 +107,7 @@ export default function DreamsPage() {
                 <AnswerPictures
                   paths={a.image_paths}
                   urls={urls}
+                  missing={missing}
                   onChange={(paths, removed) => {
                     save(q.key, { image_paths: paths });
                     if (removed) removePictures([removed]);
@@ -119,7 +122,7 @@ export default function DreamsPage() {
   );
 }
 
-function AnswerPictures({ paths, urls, onChange }: { paths: string[]; urls: Record<string, string>; onChange: (paths: string[], removed?: string) => void }) {
+function AnswerPictures({ paths, urls, missing, onChange }: { paths: string[]; urls: Record<string, string>; missing: Set<string>; onChange: (paths: string[], removed?: string) => void }) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -131,9 +134,9 @@ function AnswerPictures({ paths, urls, onChange }: { paths: string[]; urls: Reco
     const added: string[] = [];
     for (const file of list) {
       try {
-        added.push(await uploadPicture(file, "dreams"));
+        added.push(await savePicture(file));
       } catch (e) {
-        toast.error(`${file.name}: ${e instanceof Error ? e.message : "upload failed"}`);
+        toast.error(`${file.name}: ${e instanceof Error ? e.message : "couldn't add it"}`);
       }
     }
     if (added.length) onChange([...paths, ...added]);
@@ -156,7 +159,7 @@ function AnswerPictures({ paths, urls, onChange }: { paths: string[]; urls: Reco
       {paths.map((p) => (
         <div key={p} className="group relative h-24 w-24 overflow-hidden rounded-xl bg-hover">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {urls[p] ? <img src={urls[p]} alt="" className="h-full w-full object-cover" /> : <div className="h-full w-full animate-pulse" />}
+          {urls[p] ? <img src={urls[p]} alt="" className="h-full w-full object-cover" /> : missing.has(p) ? <MissingPicture /> : <div className="h-full w-full animate-pulse" />}
           <button
             onClick={() => onChange(paths.filter((x) => x !== p), p)}
             aria-label="Remove picture"
@@ -173,7 +176,7 @@ function AnswerPictures({ paths, urls, onChange }: { paths: string[]; urls: Reco
           className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[var(--line)] text-faint transition-colors hover:bg-hover"
         >
           <ImagePlus className="h-5 w-5" />
-          <span className="text-[11px] font-semibold">{busy ? "Uploading…" : "Add picture"}</span>
+          <span className="text-[11px] font-semibold">{busy ? "Adding…" : "Add picture"}</span>
         </button>
       )}
     </div>

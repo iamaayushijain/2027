@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <strong>From your Google account, when you sign in:</strong> your name, email address and profile picture. We only ask Google for basic profile information — we can&apos;t see your Gmail, Drive, contacts or anything else.
         </li>
         <li>
-          <strong>What you add to {APP_NAME}:</strong> your wheel of life scores, goals and feedback; your letter to future you and your answers to the reflective questions; your daily rituals and which ones you&apos;ve ticked off; your daily reflections and moods; and the pictures and quotes on your vision board.
+          <strong>What you add to {APP_NAME}:</strong> your wheel of life scores, goals and feedback; your letter to future you and your answers to the reflective questions; your daily rituals and which ones you&apos;ve ticked off; your daily reflections and moods; and the quotes on your vision board.
         </li>
         <li>
           <strong>Settings:</strong> your display name, timezone, and preferences such as learning mode.
@@ -39,6 +39,9 @@ export default function PrivacyPage() {
           </a>
           . If you&apos;d rather not, just type.
         </li>
+        <li>
+          <strong>No photos.</strong> Pictures you add to your vision board or answers are saved only on your own device, inside your browser. They&apos;re never uploaded to us; we only store a reference so the app knows where each picture goes.
+        </li>
         <li>No payment details — {APP_NAME} is free.</li>
       </ul>
 
@@ -51,7 +54,7 @@ export default function PrivacyPage() {
           <strong>Only you, inside the app.</strong> Our database enforces that every account can read and change only its own rows. There are no public profiles and nothing is shared with other users.
         </li>
         <li>
-          <strong>Your pictures</strong> are stored in private storage and shown through temporary links that expire after an hour.
+          <strong>Your pictures</strong> never leave your device, so nobody else can see them — including us. A few pictures added in early testing, before this change, are kept in private storage and shown only through temporary links that expire after an hour.
         </li>
         <li>
           <strong>Your shareable card</strong> is made on your own device and only goes where you choose to send it. It shows your name and wheel, never what you wrote.
@@ -65,7 +68,7 @@ export default function PrivacyPage() {
       <p>We use a small number of providers to run {APP_NAME}. They process data only on our behalf:</p>
       <ul>
         <li>
-          <strong>Supabase</strong> — our database, sign-in and picture storage.
+          <strong>Supabase</strong> — our database and sign-in.
         </li>
         <li>
           <strong>Vercel</strong> — hosts the website.
@@ -77,7 +80,7 @@ export default function PrivacyPage() {
       <p>These providers may store data on servers outside your country. Data is encrypted in transit (HTTPS) and at rest.</p>
 
       <h2>Cookies and local storage</h2>
-      <p>We use one kind of cookie: the one that keeps you signed in. Your browser also remembers a few preferences on your device — your theme, whether onboarding music is on, and your vision board arrangement. None of this is used for tracking.</p>
+      <p>We use one kind of cookie: the one that keeps you signed in. Your browser also keeps your pictures and a few preferences on your device — your theme, whether onboarding music is on, and your vision board arrangement. None of this is used for tracking. Clearing your browser&apos;s data for {APP_NAME} removes your pictures from that device.</p>
 
       <h2>Keeping and deleting your data</h2>
       <ul>
@@ -86,7 +89,7 @@ export default function PrivacyPage() {
           <strong>Download everything</strong> at any time: Settings → Data &amp; account → Export, or &ldquo;Download my {APP_NAME}&rdquo; for a PDF.
         </li>
         <li>
-          <strong>Delete your account</strong> at any time: Settings → Data &amp; account. This permanently deletes your account, everything you wrote and all your pictures. Copies may remain in our provider&apos;s backups for up to 30 days, after which they&apos;re gone for good.
+          <strong>Delete your account</strong> at any time: Settings → Data &amp; account. This permanently deletes your account, everything you wrote, and the pictures on the device you delete it from (pictures on other devices go when you clear that browser&apos;s data). Copies may remain in our provider&apos;s backups for up to 30 days, after which they&apos;re gone for good.
         </li>
         <li>
           You can also email us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> to ask what we hold about you, to correct it, or to delete it.

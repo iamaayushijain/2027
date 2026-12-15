@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AREAS, carriedForward, GROUP_HEX, MONTHS, QUESTIONS, WEEKS, type LifeAnswer, type WheelEntry, type WheelGoal } from "@/lib/life";
 import { loadAnswers, loadWheel } from "@/lib/life-data";
-import { PICTURE_BUCKET } from "@/lib/pictures";
+import { resolvePictureUrls } from "@/lib/pictures";
 import { arrange, drawBoard, PER_CATEGORY, CATEGORIES, categoryOf, type VisionItem } from "@/lib/vision";
 import { APP_NAME, YEAR } from "@/lib/constants";
 import type { DailyTask } from "@/lib/types";
@@ -54,11 +54,8 @@ async function loadEverything(): Promise<Profile> {
   const visionItems = (vision.data ?? []) as VisionItem[];
 
   const paths = [...answers.flatMap((a) => a.image_paths), ...visionItems.flatMap((v) => (v.image_path ? [v.image_path] : []))];
-  const urls: Record<string, string> = {};
-  if (paths.length) {
-    const { data } = await supabase.storage.from(PICTURE_BUCKET).createSignedUrls(paths, 60 * 60);
-    for (const d of (data ?? []) as { path: string | null; signedUrl: string }[]) if (d.path && d.signedUrl) urls[d.path] = d.signedUrl;
-  }
+  // Pictures live on this device (older ones in private storage); missing ones are left out.
+  const { urls } = await resolvePictureUrls(paths);
 
   // The collage, exactly as on the Vision board page (same shuffle), once it's complete.
   let board: string | null = null;

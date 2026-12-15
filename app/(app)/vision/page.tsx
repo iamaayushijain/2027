@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Image as ImageIcon, ImagePlus, Laptop, Plus, Shuffle, Smartphone, Tablet, X } from "lucide-react";
+import { DevicePicturesNote, MissingPicture } from "@/components/device-pictures";
 import { createClient } from "@/lib/supabase/client";
-import { removePictures, uploadPicture, useSignedUrls } from "@/lib/pictures";
+import { removePictures, savePicture, usePictureUrls } from "@/lib/pictures";
 import { Page } from "@/components/shell";
 import { PageGuide } from "@/components/ui/help";
 import { Button, cn, ProgressBar, Skeleton, ToggleBlock } from "@/components/ui/primitives";
@@ -43,7 +44,7 @@ export default function VisionPage() {
   }, [toast]);
 
   const all = items ?? [];
-  const urls = useSignedUrls(all.map((i) => i.image_path));
+  const { urls, missing } = usePictureUrls(all.map((i) => i.image_path));
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, all.filter((i) => categoryOf(i) === c.id).length])) as Record<CategoryId, number>;
   const filled = CATEGORIES.reduce((sum, c) => sum + Math.min(PER_CATEGORY, counts[c.id]), 0);
   const ready = filled >= TOTAL_NEEDED;
@@ -56,12 +57,12 @@ export default function VisionPage() {
     setUploading({ category, done: 0, total: list.length });
     for (const [i, file] of list.entries()) {
       try {
-        const path = await uploadPicture(file, "board");
+        const path = await savePicture(file);
         const { data, error } = await supabase.from("vision_items").insert({ kind: "image", category, image_path: path }).select("*").single();
         if (error) throw new Error(error.message);
         setItems((prev) => [...(prev ?? []), data as VisionItem]);
       } catch (e) {
-        toast.error(`${file.name}: ${e instanceof Error ? e.message : "upload failed"}`);
+        toast.error(`${file.name}: ${e instanceof Error ? e.message : "couldn't add it"}`);
       }
       setUploading({ category, done: i + 1, total: list.length });
     }
@@ -119,6 +120,7 @@ export default function VisionPage() {
           category={c}
           items={all.filter((i) => categoryOf(i) === c.id)}
           urls={urls}
+          missing={missing}
           uploading={uploading?.category === c.id ? uploading : null}
           busy={!!uploading}
           onAdd={(files) => addPictures(c.id, files)}
@@ -137,6 +139,8 @@ export default function VisionPage() {
         <p>Add {PER_CATEGORY} pictures for each part of your life: physical health, emotional health, social life, career, how you look, and an &ldquo;anything goes&rdquo; set where quotes count too. You can add more than {PER_CATEGORY} anywhere.</p>
         <p>Once every part has {PER_CATEGORY}, they&apos;re turned into a full collage. Tap <span className="text-fg">Shuffle</span> for a new arrangement, pick a size (poster, laptop, tablet or phone) and <span className="text-fg">Download</span> it as a picture or wallpaper.</p>
       </PageGuide>
+
+      <DevicePicturesNote missing={missing.size} what="your board" />
 
       {items == null ? (
         <Skeleton className="mt-6 h-96 w-full rounded-3xl" />
@@ -195,6 +199,7 @@ function CategoryCard({
   category,
   items,
   urls,
+  missing,
   uploading,
   busy,
   onAdd,
@@ -204,6 +209,7 @@ function CategoryCard({
   category: (typeof CATEGORIES)[number];
   items: VisionItem[];
   urls: Record<string, string>;
+  missing: Set<string>;
   uploading: { done: number; total: number } | null;
   busy: boolean;
   onAdd: (files: FileList | null) => void;
@@ -263,6 +269,8 @@ function CategoryCard({
                 item.image_path && urls[item.image_path] ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={urls[item.image_path]} crossOrigin="anonymous" alt="" className="h-full w-full object-cover" />
+                ) : item.image_path && missing.has(item.image_path) ? (
+                  <MissingPicture />
                 ) : (
                   <div className="h-full w-full animate-pulse" />
                 )
@@ -283,7 +291,7 @@ function CategoryCard({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={open} disabled={busy}>
-          <ImagePlus className="h-3.5 w-3.5" /> {uploading ? `Uploading ${uploading.done}/${uploading.total}…` : done ? "Add more" : "Add pictures"}
+          <ImagePlus className="h-3.5 w-3.5" /> {uploading ? `Adding ${uploading.done}/${uploading.total}…` : done ? "Add more" : "Add pictures"}
         </Button>
         {onAddQuote && (
           <form
